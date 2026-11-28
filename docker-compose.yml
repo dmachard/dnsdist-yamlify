@@ -1,0 +1,11 @@
+services:
+  dev:
+    build: .
+    image: dnsdist-yamlify:dev
+    volumes:
+      - .:/workspace
+      - go-mod-cache:/go/pkg/mod
+    working_dir: /workspace
+
+volumes:
+  go-mod-cache:

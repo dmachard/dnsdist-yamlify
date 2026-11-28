@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>dnsdist-yamlify — Lua to YAML</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-grad: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(56, 189, 248, 0.14), transparent);
+      --panel: #0f172a;
+      --panel-head: #131d33;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --green: #4ade80;
+      --amber: #facc15;
+      --red: #f87171;
+      --mono: ui-monospace, "JetBrains Mono", "Fira Code", SFMono-Regular, Menlo, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      background-image: var(--bg-grad);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      backdrop-filter: blur(8px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      display: grid; place-items: center;
+      box-shadow: 0 4px 20px rgba(14, 165, 233, 0.35);
+      flex-shrink: 0;
+    }
+    .brand h1 { margin: 0; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; }
+    .sub { color: var(--muted); font-size: 0.8rem; margin-top: 2px; }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, .file-btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button:hover, .file-btn:hover { border-color: var(--accent); color: #fff; }
+
+    .status-bar {
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.5);
+    }
+    .badge {
+      padding: 3px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em;
+    }
+    .PASS { background: rgba(74, 222, 128, 0.14); color: var(--green); border: 1px solid rgba(74, 222, 128, 0.35); }
+    .PARTIAL { background: rgba(250, 204, 21, 0.14); color: var(--amber); border: 1px solid rgba(250, 204, 21, 0.35); }
+    .FAIL { background: rgba(248, 113, 113, 0.14); color: var(--red); border: 1px solid rgba(248, 113, 113, 0.35); }
+    .meter { width: 160px; height: 7px; border-radius: 999px; background: rgba(148, 163, 184, 0.15); overflow: hidden; }
+    .meter-fill { height: 100%; width: 0%; border-radius: 999px; transition: width 0.25s ease, background 0.25s ease; }
+    .status-meta { color: var(--muted); }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      padding: 16px 24px 20px;
+      min-height: 0;
+    }
+    @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+
+    .pane {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      min-height: 460px;
+    }
+    .pane.dragover { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25); }
+    .pane-head {
+      padding: 10px 14px;
+      background: var(--panel-head);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.82rem;
+    }
+    .pane-title { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text); }
+    .tabs { display: flex; gap: 4px; background: rgba(7, 11, 20, 0.55); padding: 3px; border-radius: 8px; border: 1px solid var(--border); }
+    .tab {
+      padding: 5px 11px; border-radius: 6px; border: 0; background: transparent;
+      color: var(--muted); font-size: 0.78rem; font-weight: 500;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active { background: #1e293b; color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
+    .tab-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); display: inline-block; margin-left: 4px; }
+
+    .editor-wrap { flex: 1; display: flex; overflow: hidden; position: relative; }
+    .gutter {
+      padding: 14px 10px 14px 12px;
+      text-align: right;
+      color: #475569;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre;
+      flex-shrink: 0;
+      user-select: none;
+      border-right: 1px solid var(--border);
+      background: rgba(7, 11, 20, 0.35);
+      overflow: hidden;
+      min-width: 42px;
+    }
+    textarea, pre {
+      flex: 1;
+      margin: 0;
+      padding: 14px 16px;
+      background: transparent;
+      color: var(--text);
+      border: 0;
+      outline: 0;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre;
+      resize: none;
+      overflow: auto;
+      tab-size: 2;
+    }
+    pre { white-space: pre; }
+    .err { color: var(--red); }
+
+    /* Lightweight syntax highlighting */
+    .hl-comment { color: #64748b; font-style: italic; }
+    .hl-key { color: #7dd3fc; }
+    .hl-str { color: #86efac; }
+    .hl-num { color: #fbbf24; }
+    .hl-kw { color: #c084fc; font-weight: 600; }
+
+    footer {
+      padding: 10px 24px 14px;
+      color: var(--muted);
+      font-size: 0.76rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-top: 1px solid var(--border);
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 17l6-6-6-6"/><path d="M12 19h8"/>
+        </svg>
+      </div>
+      <div>
+        <h1>dnsdist-yamlify</h1>
+        <div class="sub">Convert dnsdist Lua configuration to YAML</div>
+      </div>
+    </div>
+    <div class="controls">
+      <a class="file-btn" href="https://github.com/dmachard/dnsdist-yamlify" target="_blank" rel="noopener" style="text-decoration:none" aria-label="GitHub repository">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.77.11 3.06.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.4-5.26 5.68.42.36.79 1.07.79 2.16v3.2c0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+        </svg>
+        GitHub
+      </a>
+    </div>
+  </header>
+
+  <div class="status-bar">
+    <span id="statusBadge"><span class="badge">LOADING</span></span>
+    <div class="meter"><div class="meter-fill" id="meterFill"></div></div>
+    <span class="status-meta" id="statusMeta">Initializing WebAssembly engine…</span>
+  </div>
+
+  <main>
+    <section class="pane" id="dropZone">
+      <div class="pane-head">
+        <span class="pane-title">Input &middot; dnsdist.lua</span>
+        <span class="status-meta" id="lineCount">0 lines</span>
+      </div>
+      <div class="editor-wrap">
+        <div class="gutter" id="gutter">1</div>
+        <textarea id="luaInput" spellcheck="false" placeholder="Paste your dnsdist Lua config or drop a .lua file here…"></textarea>
+      </div>
+    </section>
+
+    <section class="pane">
+      <div class="pane-head">
+        <div class="tabs">
+          <button class="tab active" data-tab="yaml">dnsdist.yml</button>
+          <button class="tab" data-tab="lua" id="luaTab" style="display:none">dnsdist.lua<span class="tab-dot"></span></button>
+          <button class="tab" data-tab="compose">docker-compose.yml</button>
+          <button class="tab" data-tab="report">Report</button>
+        </div>
+        <div class="controls">
+          <button id="copyBtn">Copy</button>
+          <button id="downloadBtn">Download</button>
+        </div>
+      </div>
+      <pre id="output"></pre>
+    </section>
+  </main>
+
+  <footer>
+    <span><strong>Private &amp; deterministic:</strong> runs locally in your browser (configs &amp; keys never leave your machine) using official PowerDNS definitions.</span>
+    <span>Tip: drag &amp; drop any <code>.lua</code> file onto the left editor</span>
+  </footer>
+
+  <script src="wasm_exec.js"></script>
+  <script>
+    const EXAMPLES = {
+      admin: `-- bind on ip any\nsetLocal('0.0.0.0:53', { reusePort=true })\n\n-- allow all IP access\nsetACL("0.0.0.0/0")\n\n-- admin interface control\ncontrolSocket('127.0.0.1:5199')\nsetKey("Y2hhbmdlbWUtY2hhbmdlbWUtY2hhbmdlbWUtMTIzNDU=")\n\n-- start the web server on port 8080\nwebserver("0.0.0.0:8080")\nsetWebserverConfig({\n  acl="0.0.0.0/0",\n  password="changeme",\n  apiKey="changeme",\n  hashPlaintextCredentials=true,\n  apiRequiresAuthentication=false\n})\n\n-- disable security polling\nsetSecurityPollSuffix('')\n\n-- pool of backend dns\nnewServer({address="1.1.1.1:53", pool="default"})\nnewServer({address="9.9.9.9:53", pool="default"})\n\n-- default routing\naddAction(AllRule(), PoolAction("default"))`,
+      dox: `-- plain DNS + encrypted DoT / DoQ / DoH3\nsetLocal("0.0.0.0:53", { reusePort=true })\nsetACL({"0.0.0.0/0", "::/0"})\n\naddTLSLocal('0.0.0.0:853', '/etc/dnsdist/cert.pem', '/etc/dnsdist/key.pem')\naddDOQLocal('0.0.0.0:853', '/etc/dnsdist/cert.pem', '/etc/dnsdist/key.pem')\naddDOH3Local('0.0.0.0:443', '/etc/dnsdist/cert.pem', '/etc/dnsdist/key.pem')\n\n-- upstream resolver\nnewServer({address="8.8.8.8:53", pool="default"})\n\n-- default route\naddAction(AllRule(), PoolAction("default"))`,
+      hybrid: `-- listen & backend\nsetLocal("0.0.0.0:53", {})\nnewServer({address="1.1.1.1:53", pool="default"})\n\n-- dynamic timed IP blacklist\nblacklistedIPs = TimedIPSetRule()\n\n-- helper kept in companion dnsdist.lua\nfunction formatLog(name)\n  return "blocked: " .. name\nend\n\n-- callback embedded in YAML function_code\nfunction onBlock(dq)\n  infolog(formatLog(dq.qname:toString()))\n  return DNSAction.None\nend\n\naddAction(blacklistedIPs:slice(), RCodeAction(DNSRCode.REFUSED))\naddAction(makeRule("block.example.com"), LuaAction(onBlock))\naddAction(AllRule(), PoolAction("default"))`
+    };
+
+    const luaInput = document.getElementById("luaInput");
+    const gutter = document.getElementById("gutter");
+    const lineCount = document.getElementById("lineCount");
+    const output = document.getElementById("output");
+    const statusBadge = document.getElementById("statusBadge");
+    const statusMeta = document.getElementById("statusMeta");
+    const meterFill = document.getElementById("meterFill");
+    const copyBtn = document.getElementById("copyBtn");
+    const luaTab = document.getElementById("luaTab");
+    const dropZone = document.getElementById("dropZone");
+
+    let currentTab = "yaml";
+    let lastResult = { yaml: "", lua: "", compose: "", report: "" };
+
+    function esc(s) {
+      return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function highlightYAML(src) {
+      return src.split("\n").map(line => {
+        const e = esc(line);
+        if (/^\s*#/.test(e)) return `<span class="hl-comment">${e}</span>`;
+        const m = e.match(/^(\s*-?\s*)([A-Za-z0-9_-]+)(:)(.*)$/);
+        if (!m) return e;
+        let val = m[4];
+        if (/^\s*(true|false|\d+)\s*$/.test(val)) {
+          val = `<span class="hl-num">${val}</span>`;
+        } else if (val.trim() && val.trim() !== "|") {
+          val = `<span class="hl-str">${val}</span>`;
+        }
+        return `${m[1]}<span class="hl-key">${m[2]}</span>${m[3]}${val}`;
+      }).join("\n");
+    }
+
+    function highlightLua(src) {
+      return src.split("\n").map(line => {
+        const e = esc(line);
+        if (/^\s*--/.test(e)) return `<span class="hl-comment">${e}</span>`;
+        return e.replace(/\b(function|end|local|return|if|then|else|elseif|for|do|in|and|or|not)\b/g,
+          '<span class="hl-kw">$1</span>');
+      }).join("\n");
+    }
+
+    function updateGutter() {
+      const n = Math.max(1, luaInput.value.split("\n").length);
+      gutter.textContent = Array.from({ length: n }, (_, i) => i + 1).join("\n");
+      lineCount.textContent = `${n} line${n > 1 ? "s" : ""}`;
+    }
+
+    function buildCompose(hasLua) {
+      const luaVol = hasLua ? "\n      - ./dnsdist.lua:/etc/dnsdist/dnsdist.lua:ro" : "";
+      return `# 1. Validate configuration with dnsdist 2.1.0:\n#    docker compose run --rm dnsdist --check-config -C /etc/dnsdist/dnsdist.yml\n#\n# 2. Start dnsdist:\n#    docker compose up\nservices:\n  dnsdist:\n    image: powerdns/dnsdist-21:2.1.0\n    environment:\n      - LUA_PATH=/etc/dnsdist/?.lua;;\n    volumes:\n      - ./dnsdist.yml:/etc/dnsdist/dnsdist.yml:ro${luaVol}\n    ports:\n      - "5353:53/udp"\n      - "5353:53/tcp"\n      - "8080:8080/tcp"\n    command: ["-C", "/etc/dnsdist/dnsdist.yml"]\n`;
+    }
+
+    function render() {
+      output.classList.remove("err");
+      if (lastResult.error) {
+        output.classList.add("err");
+        output.textContent = lastResult.error;
+        return;
+      }
+      const raw = lastResult[currentTab] || "";
+      if (currentTab === "yaml" || currentTab === "compose") {
+        output.innerHTML = highlightYAML(raw);
+      } else if (currentTab === "lua") {
+        output.innerHTML = highlightLua(raw);
+      } else {
+        output.textContent = raw;
+      }
+    }
+
+    function setActiveTab(tabName) {
+      currentTab = tabName;
+      document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+      render();
+    }
+
+    function runConvert() {
+      updateGutter();
+      if (typeof dnsdistMigrate !== "function") return;
+      lastResult = dnsdistMigrate(luaInput.value);
+      lastResult.compose = buildCompose(Boolean(lastResult.lua));
+      if (lastResult.error) {
+        statusBadge.innerHTML = `<span class="badge FAIL">SYNTAX ERROR</span>`;
+        meterFill.style.width = "0%";
+        statusMeta.textContent = "Fix Lua syntax error to convert";
+        luaTab.style.display = "none";
+      } else {
+        const pct = lastResult.compatibility;
+        statusBadge.innerHTML = `<span class="badge ${lastResult.status}">${lastResult.status}</span>`;
+        meterFill.style.width = `${pct}%`;
+        meterFill.style.background = lastResult.status === "PASS" ? "var(--green)" : lastResult.status === "PARTIAL" ? "var(--amber)" : "var(--red)";
+        statusMeta.textContent = lastResult.lua
+          ? `${pct}% pure YAML · Hybrid mode: companion dnsdist.lua generated`
+          : `${pct}% pure YAML · Ready for dnsdist 2.x`;
+        luaTab.style.display = lastResult.lua ? "inline-flex" : "none";
+        if (!lastResult.lua && currentTab === "lua") setActiveTab("yaml");
+      }
+      render();
+    }
+
+    document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => setActiveTab(btn.dataset.tab)));
+
+    ["dragenter", "dragover"].forEach(ev => dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.add("dragover"); }));
+    ["dragleave", "drop"].forEach(ev => dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.remove("dragover"); }));
+    dropZone.addEventListener("drop", async e => {
+      const file = e.dataTransfer.files[0];
+      if (file) { luaInput.value = await file.text(); runConvert(); }
+    });
+
+    copyBtn.addEventListener("click", () => {
+      navigator.clipboard.writeText(lastResult[currentTab] || "");
+      copyBtn.textContent = "Copied ✓";
+      setTimeout(() => { copyBtn.textContent = "Copy"; }, 1200);
+    });
+
+    document.getElementById("downloadBtn").addEventListener("click", () => {
+      const names = { yaml: "dnsdist.yml", lua: "dnsdist.lua", compose: "docker-compose.yml", report: "report.txt" };
+      const blob = new Blob([lastResult[currentTab] || ""], { type: "text/plain" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = names[currentTab];
+      a.click();
+    });
+
+    luaInput.addEventListener("scroll", () => { gutter.scrollTop = luaInput.scrollTop; });
+    luaInput.addEventListener("input", () => { updateGutter(); clearTimeout(window._t); window._t = setTimeout(runConvert, 200); });
+
+    const go = new Go();
+    WebAssembly.instantiateStreaming(fetch("dnsdist-yamlify.wasm"), go.importObject).then(res => {
+      go.run(res.instance);
+      luaInput.value = EXAMPLES.admin;
+      runConvert();
+    }).catch(err => {
+      statusBadge.innerHTML = `<span class="badge FAIL">WASM ERROR</span>`;
+      statusMeta.textContent = String(err);
+      output.classList.add("err");
+      output.textContent = "Failed to load WASM: " + err;
+    });
+  </script>
+</body>
+</html>

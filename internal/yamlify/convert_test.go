@@ -1,0 +1,330 @@
+package yamlify
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"gopkg.in/yaml.v3"
+)
+
+func TestConvertAndCompatibilityRules(t *testing.T) {
+	schema, err := LoadSchema()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// 1. Full PASS config (validates with real dnsdist)
+	fullSrc := `
+setLocal('0.0.0.0:53', { reusePort=true })
+setACL("0.0.0.0/0")
+controlSocket('127.0.0.1:5199')
+setKey("Y2hhbmdlbWUtY2hhbmdlbWUtY2hhbmdlbWUtMTIzNDU=")
+webserver("0.0.0.0:8080")
+setWebserverConfig({ acl="0.0.0.0/0", apiKey="changeme", hashPlaintextCredentials=true })
+setSecurityPollSuffix('')
+newServer({address="1.1.1.1:53", pool="default"})
+nmg = newNMG()
+nmg:addMask("192.168.1.251/32")
+addAction(NetmaskGroupRule(nmg, true, true), PoolAction("default"))
+addAction(AllRule(), PoolAction("default"))
+`
+	res, err := ConvertString(fullSrc, "admin.lua", schema)
+	if err != nil {
+		t.Fatalf("ConvertString: %v", err)
+	}
+	if res.Report.Status != StatusPass || res.Report.CompatibilityPct != 100 {
+		t.Fatalf("expected PASS 100%%, got %+v", res.Report)
+	}
+	if ok, msg := ValidateWithDnsdist(t, res.YAML); !ok {
+		t.Fatalf("dnsdist rejected generated YAML: %s\n%s", msg, res.YAML)
+	}
+
+	// 2. Partial config must NEVER report PASS
+	partialSrc := `
+setLocal("0.0.0.0:53")
+function customHook(dq) return DNSAction.None end
+if true then setACL("0.0.0.0/0") end
+addAction(AllRule(), LuaAction(customHook))
+`
+	pRes, err := ConvertString(partialSrc, "partial.lua", schema)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pRes.Report.Status != StatusPartial || len(pRes.Report.Issues) != 1 {
+		t.Fatalf("expected PARTIAL with 1 issue (if), got %+v", pRes.Report)
+	}
+
+	// 3. Pure dynamic Lua -> FAIL
+	fRes, err := ConvertString(`function maintenance() io.popen("id") end`, "dyn.lua", schema)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fRes.Report.Status != StatusFail || fRes.Report.CompatibilityPct != 0 {
+		t.Fatalf("expected FAIL 0%%, got %+v", fRes.Report)
+	}
+
+	// 4. Incomplete newServer (missing address) must NEVER report PASS
+	incRes, err := ConvertString(`newServer({ useProxyProtocol = true })`, "incomplete.lua", schema)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if incRes.Report.Status == StatusPass {
+		t.Fatalf("expected non-PASS for newServer missing address, got PASS")
+	}
+
+	// 5. CDB lookup_keys uses qname_keys
+	cdbRes, err := ConvertString(`
+kvs = newCDBKVStore("/etc/dnsdist/blocklist.cdb", 60)
+addAction(KeyValueStoreLookupRule(kvs, KeyValueLookupKeyQName()), DropAction())
+`, "cdb.lua", schema)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]any
+	_ = yaml.Unmarshal([]byte(cdbRes.YAML), &doc)
+	lk := doc["key_value_stores"].(map[string]any)["lookup_keys"].(map[string]any)
+	if _, ok := lk["qname_keys"]; !ok {
+		t.Fatalf("expected qname_keys, got %#v", lk)
+	}
+}
+
+func TestConvertLuaCallbackFunctionCode(t *testing.T) {
+	schema, err := LoadSchema()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	src := `
+setLocal("0.0.0.0:53")
+fs = newFrameStreamTcpLogger("127.0.0.1:6000")
+
+function alterQuery(dq, tap)
+  tap:setExtra("hello")
+end
+
+function myHook(dq)
+  return DNSAction.None
+end
+
+addAction(AllRule(), DnstapLogAction("dnsdist", fs, alterQuery))
+addAction(AllRule(), LuaAction(myHook))
+`
+	res, err := ConvertString(src, "callbacks.lua", schema)
+	if err != nil {
+		t.Fatalf("ConvertString: %v", err)
+	}
+	if res.Report.Status != StatusPass {
+		t.Fatalf("expected PASS when all Lua callbacks are embedded in YAML, got %s (issues: %+v)", res.Report.Status, res.Report.Issues)
+	}
+	if ok, msg := ValidateWithDnsdist(t, res.YAML); !ok {
+		t.Fatalf("dnsdist rejected generated YAML with embedded function_code: %s\n%s", msg, res.YAML)
+	}
+
+	// An unreferenced custom Lua function must still prevent PASS
+	orphanSrc := src + "\nfunction unusedHelper() return 1 end\n"
+	oRes, err := ConvertString(orphanSrc, "orphan.lua", schema)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if oRes.Report.Status != StatusPartial {
+		t.Fatalf("expected PARTIAL when an unembedded custom function exists, got %s", oRes.Report.Status)
+	}
+}
+
+func TestConvertHybridSplitValidWithDnsdist(t *testing.T) {
+	schema, err := LoadSchema()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// TimedIPSetRule + :slice() converts directly to YAML timed_ip_sets + TimedIPSet selector
+	src := `
+setLocal("0.0.0.0:53")
+newServer({ address = "1.1.1.1:53", pool = "default" })
+blockedIPs = TimedIPSetRule()
+addAction(blockedIPs:slice(), DropAction())
+addAction(AllRule(), PoolAction("default"))
+`
+	res, err := ConvertString(src, "timed.lua", schema)
+	if err != nil {
+		t.Fatalf("ConvertString: %v", err)
+	}
+	if res.Report.Status != StatusPass {
+		t.Fatalf("expected PASS for TimedIPSetRule + :slice(), got %s (issues: %+v)", res.Report.Status, res.Report.Issues)
+	}
+	if ok, msg := ValidateWithDnsdist(t, res.YAML); !ok {
+		t.Fatalf("dnsdist rejected TimedIPSet YAML: %s\n%s", msg, res.YAML)
+	}
+
+	// Real hybrid split: unsupported Lua construct stays in RemainingLua and validates as pair
+	hybridSrc := `
+setLocal("0.0.0.0:53")
+newServer({ address = "1.1.1.1:53", pool = "default" })
+declareMetric("custom_hits", "counter", "hits")
+addAction(AllRule(), PoolAction("default"))
+`
+	hRes, err := ConvertString(hybridSrc, "hybrid.lua", schema)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hRes.RemainingLua == "" {
+		t.Fatalf("expected non-empty RemainingLua for declareMetric")
+	}
+	if ok, msg := ValidateWithDnsdistPair(t, hRes.YAML, hRes.RemainingLua); !ok {
+		t.Fatalf("dnsdist rejected hybrid YAML+Lua pair: %s\n--- YAML ---\n%s\n--- LUA ---\n%s", msg, hRes.YAML, hRes.RemainingLua)
+	}
+
+	// Dynamic logger (address from runtime variable) stays in RemainingLua instead of emitting broken YAML
+	dynLogger := `
+setLocal("0.0.0.0:53")
+local f = io.popen("/bin/hostname")
+local host = f:read("*a") or "dnsdist"
+f:close()
+fstl = newFrameStreamTcpLogger(host .. ":6000")
+addAction(AllRule(), DnstapLogAction(host, fstl))
+`
+	dRes, err := ConvertString(dynLogger, "dyn_logger.lua", schema)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dRes.Report.Status != StatusPartial || dRes.RemainingLua == "" {
+		t.Fatalf("expected PARTIAL with RemainingLua for dynamic logger, got %+v", dRes.Report)
+	}
+	if ok, msg := ValidateWithDnsdistPair(t, dRes.YAML, dRes.RemainingLua); !ok {
+		t.Fatalf("dnsdist rejected dynamic logger hybrid pair: %s\n--- YAML ---\n%s\n--- LUA ---\n%s", msg, dRes.YAML, dRes.RemainingLua)
+	}
+}
+
+func TestConvertFromHTTPURL(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`setLocal("0.0.0.0:53")` + "\n"))
+	}))
+	defer srv.Close()
+
+	schema, err := LoadSchema()
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := ConvertFile(srv.URL+"/config.lua", schema)
+	if err != nil || res.Report.Status != StatusPass {
+		t.Fatalf("ConvertFile(HTTP): err=%v res=%+v", err, res)
+	}
+	got := toRawURL("https://github.com/dmachard/dnsdist-config-examples/blob/main/lua/admin_config.lua")
+	want := "https://raw.githubusercontent.com/dmachard/dnsdist-config-examples/main/lua/admin_config.lua"
+	if got != want {
+		t.Fatalf("toRawURL: got %q, want %q", got, want)
+	}
+}
+
+func TestPreserveCommentsInYAMLAndLua(t *testing.T) {
+	schema, err := LoadSchema()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	src := `
+-- bind on ip any
+setLocal("0.0.0.0:53", { reusePort = true })
+
+-- allow all clients
+setACL("0.0.0.0/0")
+
+-- backend resolvers
+newServer({ address = "1.1.1.1:53", pool = "default" })
+
+-- helper for lua
+function myHelper(x)
+  return x
+end
+
+-- default routing rule
+addAction(AllRule(), PoolAction("default"))
+`
+	res, err := ConvertString(src, "comments.lua", schema)
+	if err != nil {
+		t.Fatalf("ConvertString: %v", err)
+	}
+	for _, want := range []string{"# bind on ip any", "# allow all clients", "# backend resolvers", "# default routing rule"} {
+		if !strings.Contains(res.YAML, want) {
+			t.Errorf("expected comment %q in YAML:\n%s", want, res.YAML)
+		}
+	}
+	if !strings.Contains(res.RemainingLua, "-- helper for lua") {
+		t.Errorf("expected Lua comment preserved in RemainingLua:\n%s", res.RemainingLua)
+	}
+	if ok, msg := ValidateWithDnsdistPair(t, res.YAML, res.RemainingLua); !ok {
+		t.Fatalf("dnsdist rejected commented YAML+Lua: %s\n%s", msg, res.YAML)
+	}
+}
+
+func TestConvertDoTDoHBackendsAndPolicyValidWithDnsdist(t *testing.T) {
+	schema, err := LoadSchema()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	src := `
+setLocal("0.0.0.0:53")
+newServer({ address = "1.1.1.1:853", tls = "openssl", subjectName = "cloudflare-dns.com", validateCertificates = true })
+newServer({ address = "1.1.1.1:443", tls = "openssl", dohPath = "/dns-query", subjectName = "cloudflare-dns.com" })
+setServerPolicy(roundrobin)
+addAction(QTypeRule(DNSQType.AAAA), RCodeAction(DNSRCode.NXDOMAIN))
+addAction(MaxQPSIPRule(50), DropAction())
+`
+	res, err := ConvertString(src, "dox_policy.lua", schema)
+	if err != nil {
+		t.Fatalf("ConvertString: %v", err)
+	}
+	if res.Report.Status != StatusPass {
+		t.Fatalf("expected PASS, got %+v", res.Report)
+	}
+	for _, want := range []string{"protocol: DoT", "protocol: DoH", "provider: openssl", "subject_name: cloudflare-dns.com", "validate_certificate: true", "path: /dns-query", "default_policy: roundrobin"} {
+		if !strings.Contains(res.YAML, want) {
+			t.Errorf("expected %q in YAML:\n%s", want, res.YAML)
+		}
+	}
+	if ok, msg := ValidateWithDnsdist(t, res.YAML); !ok {
+		t.Fatalf("dnsdist rejected DoT/DoH/policy YAML: %s\n%s", msg, res.YAML)
+	}
+}
+
+func ValidateWithDnsdist(t *testing.T, yamlContent string) (bool, string) {
+	t.Helper()
+	return ValidateWithDnsdistPair(t, yamlContent, "")
+}
+
+func ValidateWithDnsdistPair(t *testing.T, yamlContent, luaContent string) (bool, string) {
+	t.Helper()
+	if _, err := exec.LookPath("dnsdist"); err != nil {
+		if os.Getenv("REQUIRE_DNSDIST") == "1" {
+			return false, "dnsdist binary not found in PATH"
+		}
+		t.Log("skipping dnsdist --check-config (dnsdist not installed)")
+		return true, ""
+	}
+	dir, err := os.MkdirTemp("", "dnsdist-yamlify-*")
+	if err != nil {
+		return false, err.Error()
+	}
+	defer os.RemoveAll(dir)
+
+	ymlPath := filepath.Join(dir, "dnsdist.yml")
+	if err := os.WriteFile(ymlPath, []byte(yamlContent), 0o644); err != nil {
+		return false, err.Error()
+	}
+	if strings.TrimSpace(luaContent) != "" {
+		if err := os.WriteFile(filepath.Join(dir, "dnsdist.lua"), []byte(luaContent), 0o644); err != nil {
+			return false, err.Error()
+		}
+	}
+	out, err := exec.Command("dnsdist", "--check-config", "-C", ymlPath).CombinedOutput()
+	if err != nil {
+		return false, strings.TrimSpace(string(out))
+	}
+	return true, ""
+}

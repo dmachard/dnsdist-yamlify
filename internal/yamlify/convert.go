@@ -1,0 +1,824 @@
+// Package yamlify parses PowerDNS dnsdist Lua configurations and converts them to YAML 2.x.
+package yamlify
+
+import (
+	"bytes"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/yuin/gopher-lua/ast"
+	"github.com/yuin/gopher-lua/parse"
+	"gopkg.in/yaml.v3"
+)
+
+// Status summarizes overall YAML compatibility for a configuration file.
+type Status string
+
+// Level classifies how well a single Lua statement maps to YAML.
+type Level string
+
+const (
+	StatusPass       Status = "PASS"
+	StatusPartial    Status = "PARTIAL"
+	StatusFail       Status = "FAIL"
+	LevelSupported   Level  = "SUPPORTED"
+	LevelPartial     Level  = "PARTIAL"
+	LevelUnsupported Level  = "UNSUPPORTED"
+)
+
+// StatementResult records the conversion outcome of one top-level Lua statement.
+type StatementResult struct {
+	Line   int
+	Kind   string
+	Name   string
+	Level  Level
+	Reason string
+}
+
+// Report aggregates statement-level conversion metrics and compatibility issues.
+type Report struct {
+	File, Version                          string
+	Total, Supported, Partial, Unsupported int
+	CompatibilityPct                       int
+	Status                                 Status
+	Statements, Issues                     []StatementResult
+}
+
+// FormatText renders the compatibility report as human-readable text.
+func (r *Report) FormatText() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "dnsdist-yamlify compatibility report\n\nFile: %s\ndnsdist version: %s\n\n", r.File, r.Version)
+	fmt.Fprintf(&b, "Statements analyzed: %8d\nSupported:           %8d\nPartially supported: %8d\nUnsupported:         %8d\n\n",
+		r.Total, r.Supported, r.Partial, r.Unsupported)
+	fmt.Fprintf(&b, "Compatibility:       %7d%%\n\nStatus: %s\n", r.CompatibilityPct, r.Status)
+	if len(r.Issues) > 0 {
+		fmt.Fprintln(&b, "\nUnsupported / partial features:")
+		for _, iss := range r.Issues {
+			fmt.Fprintf(&b, "  - [%s] %s (line %d)\n", iss.Level, iss.Reason, iss.Line)
+		}
+	}
+	return b.String()
+}
+
+// Result holds the generated YAML, any companion Lua kept for hybrid mode,
+// the raw document map, and the compatibility report.
+type Result struct {
+	YAML         string
+	RemainingLua string
+	Doc          map[string]any
+	Report       *Report
+}
+
+var (
+	bindProtos = map[string]struct {
+		proto string
+		tls   bool
+	}{
+		"setLocal": {"Do53", false}, "addLocal": {"Do53", false},
+		"addTLSLocal": {"DoT", true}, "addDOQLocal": {"DoQ", true},
+		"addDOH3Local": {"DoH3", true}, "addDOHLocal": {"DoH", true},
+	}
+	ruleSections = map[string]struct {
+		sec  string
+		resp bool
+	}{
+		"addAction": {"query_rules", false}, "addResponseAction": {"response_rules", true},
+		"addCacheHitResponseAction":      {"cache_hit_response_rules", true},
+		"addCacheInsertedResponseAction": {"cache_inserted_response_rules", true},
+		"addCacheMissAction":             {"cache_miss_rules", false},
+	}
+)
+
+// ConvertFile reads a local file or HTTP(S) URL and converts its Lua content to YAML.
+func ConvertFile(path string, schema *Schema) (*Result, error) {
+	data, err := readInput(path)
+	if err != nil {
+		return nil, err
+	}
+	return ConvertString(string(data), path, schema)
+}
+
+// readInput loads Lua source from disk or fetches it over HTTP(S).
+func readInput(path string) ([]byte, error) {
+	if !strings.HasPrefix(path, "http://") && !strings.HasPrefix(path, "https://") {
+		return os.ReadFile(path)
+	}
+	url := toRawURL(path)
+	client := &http.Client{Timeout: 15 * time.Second}
+	resp, err := client.Get(url)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("fetch %s: HTTP %d", url, resp.StatusCode)
+	}
+	return io.ReadAll(resp.Body)
+}
+
+// toRawURL rewrites GitHub /blob/ web URLs to raw.githubusercontent.com URLs.
+func toRawURL(u string) string {
+	const gh = "https://github.com/"
+	if strings.HasPrefix(u, gh) && strings.Contains(u, "/blob/") {
+		rest := strings.TrimPrefix(u, gh)
+		return "https://raw.githubusercontent.com/" + strings.Replace(rest, "/blob/", "/", 1)
+	}
+	return u
+}
+
+// ConvertString parses Lua source and converts supported statements into dnsdist YAML 2.x.
+// Unsupported or partial statements are preserved in Result.RemainingLua for hybrid loading.
+func ConvertString(src, name string, schema *Schema) (*Result, error) {
+	stmts, err := parse.Parse(strings.NewReader(src), name)
+	if err != nil {
+		return nil, fmt.Errorf("parse lua %s: %w", name, err)
+	}
+	c := &converter{
+		schema: schema, doc: map[string]any{}, env: map[string]any{},
+		objects: map[string]string{}, nmgs: map[string]map[string]any{},
+		pools: map[string]map[string]any{}, keys: map[string]bool{},
+		lines: strings.Split(src, "\n"), funcs: map[string]string{}, usedFuncs: map[string]bool{},
+		secComments: map[string]string{}, itemComments: map[string]map[int]string{},
+	}
+	rep := &Report{File: name, Version: schema.Version, Total: len(stmts)}
+
+	for _, stmt := range stmts {
+		c.curComment = leadingComment(c.lines, stmt.Line())
+		beforeKeys := mapKeys(c.doc)
+		beforeLens := listLens(c.doc)
+		rep.Statements = append(rep.Statements, c.handleStmt(stmt))
+		c.recordComment(beforeKeys, beforeLens)
+	}
+
+	// Mark custom Lua functions as supported only if they were actually embedded in YAML function_code.
+	var remBlocks []string
+	needsEnableLua := false
+	for i := range rep.Statements {
+		st := &rep.Statements[i]
+		if st.Level == LevelUnsupported && st.Reason == "Custom Lua function" && c.usedFuncs[st.Name] {
+			st.Level = LevelSupported
+			st.Reason = ""
+		}
+		switch st.Level {
+		case LevelSupported:
+			rep.Supported++
+		case LevelPartial:
+			rep.Partial++
+			rep.Issues = append(rep.Issues, *st)
+		case LevelUnsupported:
+			rep.Unsupported++
+			rep.Issues = append(rep.Issues, *st)
+		}
+		if st.Level != LevelSupported {
+			if blk := extractStmtSource(c.lines, stmts[i]); blk != "" {
+				remBlocks = append(remBlocks, blk)
+				if st.Kind != "FuncDef" {
+					needsEnableLua = true
+				}
+			}
+		}
+	}
+
+	remainingLua := ""
+	if len(remBlocks) > 0 {
+		var lb strings.Builder
+		if needsEnableLua {
+			lb.WriteString("enableLuaConfiguration()\n\n")
+		}
+		lb.WriteString(strings.Join(remBlocks, "\n\n"))
+		lb.WriteString("\n")
+		remainingLua = lb.String()
+	}
+
+	if rep.Total == 0 {
+		rep.CompatibilityPct, rep.Status = 100, StatusPass
+	} else {
+		rep.CompatibilityPct = (rep.Supported * 100) / rep.Total
+		switch {
+		case rep.Unsupported == 0 && rep.Partial == 0:
+			rep.Status = StatusPass
+		case rep.Supported > 0 || rep.Partial > 0:
+			rep.Status = StatusPartial
+		default:
+			rep.Status = StatusFail
+		}
+	}
+
+	var buf bytes.Buffer
+	if len(c.doc) > 0 {
+		var root yaml.Node
+		if err := root.Encode(c.doc); err != nil {
+			return nil, err
+		}
+		applyYAMLComments(&root, c.secComments, c.itemComments)
+		enc := yaml.NewEncoder(&buf)
+		enc.SetIndent(2)
+		if err := enc.Encode(&root); err != nil {
+			return nil, err
+		}
+		_ = enc.Close()
+	}
+	return &Result{YAML: spaceTopLevelSections(buf.String()), RemainingLua: remainingLua, Doc: c.doc, Report: rep}, nil
+}
+
+// spaceTopLevelSections inserts a blank line between top-level YAML keys for readability.
+func spaceTopLevelSections(s string) string {
+	if s == "" {
+		return ""
+	}
+	lines := strings.Split(s, "\n")
+	out := make([]string, 0, len(lines)+8)
+	for i, l := range lines {
+		if i > 0 && l != "" && l[0] != ' ' && l[0] != '\t' && l[0] != '-' {
+			prev := lines[i-1]
+			if prev != "" && !strings.HasPrefix(prev, "#") {
+				out = append(out, "")
+			}
+		}
+		out = append(out, l)
+	}
+	return strings.Join(out, "\n")
+}
+
+// extractStmtSource slices the original Lua source lines (plus leading comments) for a statement.
+func extractStmtSource(lines []string, stmt ast.Stmt) string {
+	start, end := stmt.Line(), stmt.LastLine()
+	if s, ok := stmt.(*ast.FuncDefStmt); ok && s.Func.LastLine() > end {
+		end = s.Func.LastLine()
+	}
+	if end < start {
+		end = start
+	}
+	if start < 1 || end > len(lines) {
+		return ""
+	}
+	// Include contiguous -- comment lines directly above the statement.
+	for start > 1 && strings.HasPrefix(strings.TrimSpace(lines[start-2]), "--") {
+		start--
+	}
+	return strings.Join(lines[start-1:end], "\n")
+}
+
+// leadingComment collects contiguous Lua -- comment lines immediately preceding stmtLine.
+func leadingComment(lines []string, stmtLine int) string {
+	if stmtLine <= 1 || stmtLine > len(lines) {
+		return ""
+	}
+	var out []string
+	for i := stmtLine - 2; i >= 0; i-- {
+		trimmed := strings.TrimSpace(lines[i])
+		if !strings.HasPrefix(trimmed, "--") {
+			break
+		}
+		text := strings.TrimSpace(strings.TrimLeft(trimmed, "-"))
+		if text != "" {
+			out = append([]string{text}, out...)
+		}
+	}
+	return strings.Join(out, "\n")
+}
+
+func mapKeys(m map[string]any) map[string]bool {
+	out := make(map[string]bool, len(m))
+	for k := range m {
+		out[k] = true
+	}
+	return out
+}
+
+func listLens(m map[string]any) map[string]int {
+	out := map[string]int{}
+	for k, v := range m {
+		if s, ok := v.([]any); ok {
+			out[k] = len(s)
+		}
+	}
+	return out
+}
+
+// recordComment attaches the current Lua comment to whichever YAML section or list item was just added.
+func (c *converter) recordComment(beforeKeys map[string]bool, beforeLens map[string]int) {
+	if c.curComment == "" {
+		return
+	}
+	// First check if a brand-new top-level section was created.
+	for k := range c.doc {
+		if !beforeKeys[k] {
+			if _, exists := c.secComments[k]; !exists {
+				c.secComments[k] = c.curComment
+				return
+			}
+		}
+	}
+	// Otherwise check if an item was appended to an existing list (e.g. a second query_rule or backend).
+	for k, v := range c.doc {
+		if s, ok := v.([]any); ok && len(s) > beforeLens[k] {
+			if c.itemComments[k] == nil {
+				c.itemComments[k] = map[int]string{}
+			}
+			c.itemComments[k][beforeLens[k]] = c.curComment
+			return
+		}
+	}
+}
+
+// applyYAMLComments injects preserved Lua comments as HeadComments on YAML mapping and sequence nodes.
+func applyYAMLComments(root *yaml.Node, secComments map[string]string, itemComments map[string]map[int]string) {
+	if root.Kind != yaml.MappingNode {
+		return
+	}
+	for i := 0; i+1 < len(root.Content); i += 2 {
+		kNode, vNode := root.Content[i], root.Content[i+1]
+		if c, ok := secComments[kNode.Value]; ok {
+			kNode.HeadComment = c
+		}
+		if ic, ok := itemComments[kNode.Value]; ok && vNode.Kind == yaml.SequenceNode {
+			for idx, c := range ic {
+				if idx >= 0 && idx < len(vNode.Content) {
+					vNode.Content[idx].HeadComment = c
+				}
+			}
+		}
+	}
+}
+
+// converter holds mutable state while walking top-level Lua statements.
+type converter struct {
+	schema       *Schema
+	doc, env     map[string]any
+	objects      map[string]string
+	nmgs, pools  map[string]map[string]any
+	keys         map[string]bool
+	lines        []string
+	funcs        map[string]string
+	usedFuncs    map[string]bool
+	curComment   string
+	secComments  map[string]string
+	itemComments map[string]map[int]string
+}
+
+func (c *converter) saveFunc(name string, startLine, endLine int) {
+	if name == "" || startLine < 1 || endLine < startLine || endLine > len(c.lines) {
+		return
+	}
+	cleaned := make([]string, 0, endLine-startLine+1)
+	for _, l := range c.lines[startLine-1 : endLine] {
+		cleaned = append(cleaned, strings.TrimRight(l, " \t\r"))
+	}
+	code := strings.TrimPrefix(strings.TrimSpace(strings.Join(cleaned, "\n")), "local ")
+	c.funcs[name] = code + "\n"
+}
+
+// handleStmt dispatches a single top-level Lua AST statement.
+func (c *converter) handleStmt(stmt ast.Stmt) StatementResult {
+	line := stmt.Line()
+	switch s := stmt.(type) {
+	case *ast.FuncDefStmt:
+		name := exprName(s.Name.Func)
+		c.saveFunc(name, line, s.Func.LastLine())
+		return StatementResult{line, "FuncDef", name, LevelUnsupported, "Custom Lua function"}
+	case *ast.IfStmt:
+		return StatementResult{line, "If", "", LevelUnsupported, "Unsupported conditional"}
+	case *ast.NumberForStmt, *ast.GenericForStmt, *ast.WhileStmt, *ast.RepeatStmt:
+		return StatementResult{line, "Loop", "", LevelUnsupported, "Unsupported loop"}
+	case *ast.AssignStmt:
+		return c.handleAssign(line, "Assign", s.Lhs, s.Rhs)
+	case *ast.LocalAssignStmt:
+		lhs := make([]ast.Expr, len(s.Names))
+		for i, n := range s.Names {
+			lhs[i] = &ast.IdentExpr{Value: n}
+		}
+		return c.handleAssign(line, "LocalAssign", lhs, s.Exprs)
+	case *ast.FuncCallStmt:
+		if call, ok := s.Expr.(*ast.FuncCallExpr); ok {
+			return c.handleCall(line, call)
+		}
+	}
+	return StatementResult{line, "Other", "", LevelUnsupported, "Unsupported Lua construct"}
+}
+
+// handleAssign evaluates literal variable bindings, records custom Lua functions,
+// and translates dnsdist object constructors (loggers, caches, NMGs, KVS, TimedIPSetRule).
+func (c *converter) handleAssign(line int, kind string, lhs, rhs []ast.Expr) StatementResult {
+	if len(lhs) != 1 || len(rhs) != 1 {
+		return StatementResult{line, kind, "", LevelUnsupported, "Multi-variable assignment not supported"}
+	}
+	name := exprName(lhs[0])
+	if name == "" {
+		return StatementResult{line, kind, "", LevelUnsupported, "Non-identifier assignment target"}
+	}
+	if v, ok := evalLiteral(rhs[0], c.env); ok {
+		c.env[name] = v
+		return StatementResult{line, kind, name, LevelSupported, ""}
+	}
+	if fnExpr, ok := rhs[0].(*ast.FunctionExpr); ok {
+		c.saveFunc(name, line, fnExpr.LastLine())
+		return StatementResult{line, kind, name, LevelUnsupported, "Custom Lua function"}
+	}
+	call, ok := rhs[0].(*ast.FuncCallExpr)
+	if !ok {
+		return StatementResult{line, kind, name, LevelUnsupported, "Dynamic variable assignment"}
+	}
+	fn, _, _ := callInfo(call)
+	if isDynamic(fn) {
+		return StatementResult{line, kind, fn, LevelUnsupported, "Dynamic execution"}
+	}
+
+	switch fn {
+	case "newFrameStreamTcpLogger", "newFrameStreamUnixLogger":
+		tr := "tcp"
+		if fn == "newFrameStreamUnixLogger" {
+			tr = "unix"
+		}
+		e := map[string]any{"name": name, "transport": tr}
+		c.setPosArgs(call.Args, e, "address")
+		if _, hasAddr := e["address"]; !hasAddr {
+			return StatementResult{line, kind, fn, LevelPartial, fn + "() has dynamic or missing address"}
+		}
+		if len(call.Args) >= 2 {
+			c.mergeOpts("dnstap_logger", call.Args[1], e)
+		}
+		appendList(ensureMap(c.doc, "remote_logging"), "dnstap_loggers", e)
+	case "newRemoteLogger":
+		e := map[string]any{"name": name}
+		c.setPosArgs(call.Args, e, "address", "timeout", "max_queued_entries", "reconnect_wait_time")
+		if _, hasAddr := e["address"]; !hasAddr {
+			return StatementResult{line, kind, fn, LevelPartial, fn + "() has dynamic or missing address"}
+		}
+		appendList(ensureMap(c.doc, "remote_logging"), "protobuf_loggers", e)
+	case "newCDBKVStore":
+		e := map[string]any{"name": name}
+		c.setPosArgs(call.Args, e, "file_name", "refresh_delay")
+		appendList(ensureMap(c.doc, "key_value_stores"), "cdb", e)
+	case "newPacketCache":
+		e := map[string]any{"name": name}
+		c.setPosArgs(call.Args, e, "size")
+		if len(call.Args) >= 2 {
+			c.mergeOpts("packet_cache", call.Args[1], e)
+		}
+		appendList(c.doc, "packet_caches", e)
+	case "newNMG":
+		e := map[string]any{"name": name, "netmasks": []any{}}
+		appendList(c.doc, "netmask_groups", e)
+		c.nmgs[name] = e
+	case "TimedIPSetRule":
+		appendList(c.doc, "timed_ip_sets", map[string]any{"name": name})
+	default:
+		return StatementResult{line, kind, fn, LevelUnsupported, fmt.Sprintf("Unsupported assignment from %s()", fn)}
+	}
+	c.objects[name] = fn
+	return StatementResult{line, kind, fn, LevelSupported, ""}
+}
+
+// handleCall translates standalone dnsdist Lua function and method calls into YAML sections.
+func (c *converter) handleCall(line int, call *ast.FuncCallExpr) StatementResult {
+	fn, recv, isMethod := callInfo(call)
+	if isDynamic(fn) {
+		return StatementResult{line, "FuncCall", fn, LevelUnsupported, "Dynamic execution"}
+	}
+	if isMethod {
+		if c.objects[recv] == "newNMG" && (fn == "addMask" || fn == "addMasks") && len(call.Args) >= 1 {
+			for _, m := range c.evalSlice(call.Args[0]) {
+				appendList(c.nmgs[recv], "netmasks", m)
+			}
+			return StatementResult{line, "FuncCall", recv + ":" + fn, LevelSupported, ""}
+		}
+		if rc, ok := call.Receiver.(*ast.FuncCallExpr); ok {
+			if rn, _, _ := callInfo(rc); rn == "getPool" && fn == "setCache" && len(rc.Args) >= 1 && len(call.Args) >= 1 {
+				if pn, ok := evalLiteral(rc.Args[0], c.env); ok {
+					pcName := exprName(call.Args[0])
+					if ps, ok := pn.(string); ok && pcName != "" && c.objects[pcName] == "newPacketCache" {
+						c.ensurePool(ps)["packet_cache"] = pcName
+						return StatementResult{line, "FuncCall", "getPool:setCache", LevelSupported, ""}
+					}
+				}
+			}
+		}
+		return StatementResult{line, "FuncCall", fn, LevelUnsupported, fmt.Sprintf("Unsupported method call :%s()", fn)}
+	}
+
+	if bp, ok := bindProtos[fn]; ok {
+		if !c.convertBind(fn, bp.proto, bp.tls, call) {
+			return StatementResult{line, "FuncCall", fn, LevelPartial, fn + "() has dynamic or missing address"}
+		}
+		return StatementResult{line, "FuncCall", fn, LevelSupported, ""}
+	}
+	if rs, ok := ruleSections[fn]; ok {
+		return c.handleRule(line, fn, rs.sec, rs.resp, call)
+	}
+
+	switch fn {
+	case "setACL":
+		if len(call.Args) >= 1 {
+			v, ok := evalLiteral(call.Args[0], c.env)
+			if !ok {
+				return StatementResult{line, "FuncCall", fn, LevelPartial, "setACL() has non-literal argument"}
+			}
+			c.doc["acl"] = toSlice(v)
+		}
+	case "addACL":
+		if len(call.Args) >= 1 {
+			v, ok := evalLiteral(call.Args[0], c.env)
+			if !ok {
+				return StatementResult{line, "FuncCall", fn, LevelPartial, "addACL() has non-literal argument"}
+			}
+			for _, item := range toSlice(v) {
+				appendList(c.doc, "acl", item)
+			}
+		}
+	case "newServer":
+		if lvl, reason := c.convertBackend(call); lvl != LevelSupported {
+			return StatementResult{line, "FuncCall", fn, lvl, reason}
+		}
+	case "webserver":
+		if len(call.Args) >= 1 {
+			ws := ensureMap(c.doc, "webserver")
+			if v, ok := evalLiteral(call.Args[0], c.env); ok {
+				appendList(ws, "listen_addresses", v)
+			}
+			c.setPosArgs(call.Args[1:], ws, "password", "api_key")
+		}
+	case "setWebserverConfig":
+		if len(call.Args) >= 1 {
+			c.mergeOpts("webserver", call.Args[0], ensureMap(c.doc, "webserver"))
+		}
+	case "controlSocket":
+		c.setPosArgs(call.Args, ensureMap(c.doc, "console"), "listen_address")
+	case "setKey":
+		c.setPosArgs(call.Args, ensureMap(c.doc, "console"), "key")
+	case "setConsoleACL", "addConsoleACL":
+		if len(call.Args) >= 1 {
+			con := ensureMap(c.doc, "console")
+			if fn == "setConsoleACL" {
+				con["acl"] = c.evalSlice(call.Args[0])
+			} else {
+				for _, v := range c.evalSlice(call.Args[0]) {
+					appendList(con, "acl", v)
+				}
+			}
+		}
+	case "setProxyProtocolACL":
+		if len(call.Args) >= 1 {
+			ensureMap(c.doc, "proxy_protocol")["acl"] = c.evalSlice(call.Args[0])
+		}
+	case "setServerPolicy":
+		if len(call.Args) >= 1 {
+			pol := exprName(call.Args[0])
+			if v, ok := evalLiteral(call.Args[0], c.env); ok {
+				if s, ok := v.(string); ok {
+					pol = s
+				}
+			}
+			if pol == "" {
+				return StatementResult{line, "FuncCall", fn, LevelPartial, "setServerPolicy() has dynamic policy"}
+			}
+			ensureMap(c.doc, "load_balancing_policies")["default_policy"] = pol
+		}
+	case "setPoolServerPolicy":
+		if len(call.Args) >= 2 {
+			pol := exprName(call.Args[0])
+			if v, ok := evalLiteral(call.Args[0], c.env); ok {
+				if s, ok := v.(string); ok {
+					pol = s
+				}
+			}
+			if v, ok := evalLiteral(call.Args[1], c.env); ok {
+				if ps, ok := v.(string); ok && pol != "" {
+					c.ensurePool(ps)["policy"] = pol
+				}
+			}
+		}
+	default:
+		if ms, ok := c.schema.SettingsByLua[fn]; ok && len(ms) > 0 {
+			if !c.convertSetting(ms, call) {
+				return StatementResult{line, "FuncCall", fn, LevelPartial, fn + "() has non-literal argument"}
+			}
+			return StatementResult{line, "FuncCall", fn, LevelSupported, ""}
+		}
+		if c.schema.KnownLuaFunctions[fn] {
+			return StatementResult{line, "FuncCall", fn, LevelUnsupported, fmt.Sprintf("Unsupported dnsdist Lua function: %s()", fn)}
+		}
+		return StatementResult{line, "FuncCall", fn, LevelUnsupported, fmt.Sprintf("Unknown Lua function: %s()", fn)}
+	}
+	return StatementResult{line, "FuncCall", fn, LevelSupported, ""}
+}
+
+// convertBind translates setLocal/addLocal/addTLSLocal/addDOQLocal/addDOH*Local into a binds entry.
+func (c *converter) convertBind(fn, proto string, hasTLS bool, call *ast.FuncCallExpr) bool {
+	if len(call.Args) < 1 {
+		return false
+	}
+	addr, ok := evalLiteral(call.Args[0], c.env)
+	if !ok {
+		return false
+	}
+	e := map[string]any{"listen_address": addr, "protocol": proto}
+	optsIdx := 1
+	if hasTLS {
+		optsIdx = 3
+		if proto == "DoH" {
+			if len(call.Args) >= 4 {
+				if paths := c.evalSlice(call.Args[3]); len(paths) > 0 {
+					ensureMap(e, "doh")["paths"] = paths
+				}
+			}
+			optsIdx = 4
+		}
+		if len(call.Args) >= 3 {
+			certs, keys := c.evalSlice(call.Args[1]), c.evalSlice(call.Args[2])
+			var pairs []any
+			for i := 0; i < len(certs) && i < len(keys); i++ {
+				pairs = append(pairs, map[string]any{"certificate": certs[i], "key": keys[i]})
+			}
+			if len(pairs) > 0 {
+				e["tls"] = map[string]any{"certificates": pairs}
+			}
+		}
+	}
+	if len(call.Args) > optsIdx {
+		c.mergeOpts("bind", call.Args[optsIdx], e)
+	}
+	if fn == "setLocal" {
+		c.doc["binds"] = []any{e}
+	} else {
+		appendList(c.doc, "binds", e)
+	}
+	return true
+}
+
+// convertBackend translates newServer() into a backends entry, verifying that address is present.
+func (c *converter) convertBackend(call *ast.FuncCallExpr) (Level, string) {
+	if len(call.Args) < 1 {
+		return LevelUnsupported, "newServer() requires an argument"
+	}
+	val, ok := evalLiteral(call.Args[0], c.env)
+	if !ok {
+		return LevelPartial, "newServer() has non-literal argument"
+	}
+	e := map[string]any{"protocol": "Do53"}
+	switch v := val.(type) {
+	case string:
+		e["address"] = v
+	case map[string]any:
+		for k, fv := range v {
+			switch k {
+			case "pool":
+				e["pools"] = toSlice(fv)
+			case "tls":
+				ensureMap(e, "tls")["provider"] = fv
+				if e["protocol"] == "Do53" {
+					e["protocol"] = "DoT"
+				}
+			case "dohPath":
+				ensureMap(e, "doh")["path"] = fv
+				e["protocol"] = "DoH"
+			case "validateCertificates":
+				ensureMap(e, "tls")["validate_certificate"] = fv
+			case "subjectAddr":
+				ensureMap(e, "tls")["subject_address"] = fv
+			default:
+				if pd, ok := c.schema.MatchStructField("backend", k); ok {
+					e[pd.Name] = coerce(pd, fv)
+				} else if pd, ok := c.schema.MatchStructField("outgoing_tls", k); ok {
+					ensureMap(e, "tls")[pd.Name] = coerce(pd, fv)
+				} else if pd, ok := c.schema.MatchStructField("outgoing_doh", k); ok {
+					ensureMap(e, "doh")[pd.Name] = coerce(pd, fv)
+				}
+			}
+		}
+	default:
+		return LevelUnsupported, "newServer() expects string or table"
+	}
+	appendList(c.doc, "backends", e)
+	if _, hasAddr := e["address"]; !hasAddr {
+		return LevelPartial, "newServer() missing required 'address' field"
+	}
+	return LevelSupported, ""
+}
+
+// convertSetting applies schema-driven Lua setter mappings (positional args or options table) to the YAML doc.
+func (c *converter) convertSetting(ms []SettingMapping, call *ast.FuncCallExpr) bool {
+	if len(call.Args) == 0 {
+		return true
+	}
+	if mp, ok := evalMap(call.Args[0], c.env); ok && len(ms) > 1 {
+		for k, v := range mp {
+			for _, m := range ms {
+				if normKey(m.Field) == normKey(k) {
+					ensureMap(c.doc, m.Section)[m.Field] = coerceType(m.Type, v)
+				}
+			}
+		}
+		return true
+	}
+	applied := false
+	for i, m := range ms {
+		if i < len(call.Args) {
+			if v, ok := evalLiteral(call.Args[i], c.env); ok {
+				ensureMap(c.doc, m.Section)[m.Field] = coerceType(m.Type, v)
+				applied = true
+			}
+		}
+	}
+	return applied
+}
+
+func (c *converter) setPosArgs(args []ast.Expr, dst map[string]any, fields ...string) {
+	for i, f := range fields {
+		if i < len(args) {
+			if v, ok := evalLiteral(args[i], c.env); ok {
+				dst[f] = v
+			}
+		}
+	}
+}
+
+func (c *converter) mergeOpts(structName string, expr ast.Expr, dst map[string]any) {
+	if m, ok := evalMap(expr, c.env); ok {
+		for k, v := range m {
+			if pd, ok := c.schema.MatchStructField(structName, k); ok {
+				dst[pd.Name] = coerce(pd, v)
+			}
+		}
+	}
+}
+
+func (c *converter) evalArg(expr ast.Expr) any {
+	if v, ok := evalLiteral(expr, c.env); ok {
+		return v
+	}
+	if attr, ok := expr.(*ast.AttrGetExpr); ok {
+		if s, ok := attr.Key.(*ast.StringExpr); ok {
+			return s.Value
+		}
+	}
+	if n := exprName(expr); n != "" {
+		return n
+	}
+	return nil
+}
+
+func (c *converter) evalSlice(expr ast.Expr) []any {
+	v, _ := evalLiteral(expr, c.env)
+	return toSlice(v)
+}
+
+func (c *converter) ensurePool(name string) map[string]any {
+	if p, ok := c.pools[name]; ok {
+		return p
+	}
+	p := map[string]any{"name": name}
+	c.pools[name] = p
+	appendList(c.doc, "pools", p)
+	return p
+}
+
+func ensureMap(parent map[string]any, key string) map[string]any {
+	if m, ok := parent[key].(map[string]any); ok {
+		return m
+	}
+	m := map[string]any{}
+	parent[key] = m
+	return m
+}
+
+func appendList(parent map[string]any, key string, item any) {
+	list, _ := parent[key].([]any)
+	parent[key] = append(list, item)
+}
+
+func toSlice(v any) []any {
+	switch x := v.(type) {
+	case string:
+		return []any{x}
+	case []any:
+		return x
+	}
+	return nil
+}
+
+// coerce normalizes a Lua value to match the expected YAML/Rust schema type (e.g. wrapping scalars in Vec<>).
+func coerce(p ParamDef, v any) any {
+	if p.RustType != "" {
+		return coerceType(p.RustType, v)
+	}
+	return coerceType(p.Type, v)
+}
+
+func coerceType(t string, v any) any {
+	if strings.HasPrefix(t, "Vec<") {
+		if _, ok := v.([]any); !ok {
+			return []any{v}
+		}
+	}
+	if t == "String" {
+		if _, ok := v.(string); !ok {
+			return fmt.Sprintf("%v", v)
+		}
+	}
+	return v
+}

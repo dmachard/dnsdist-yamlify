@@ -1,0 +1,5811 @@
+{
+  "version": "2.x",
+  "selectors_by_lua": {
+    "AllRule": {
+      "raw_name": "all",
+      "yaml_type": "All",
+      "lua_name": "AllRule"
+    },
+    "AndRule": {
+      "raw_name": "And",
+      "yaml_type": "And",
+      "lua_name": "AndRule",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "selectors",
+          "type": "Vec\u003cSelector\u003e",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "DNSSECRule": {
+      "raw_name": "DNSSEC",
+      "yaml_type": "DNSSEC",
+      "lua_name": "DNSSECRule"
+    },
+    "DSTPortRule": {
+      "raw_name": "DSTPort",
+      "yaml_type": "DSTPort",
+      "lua_name": "DSTPortRule",
+      "parameters": [
+        {
+          "name": "port",
+          "type": "u16"
+        }
+      ]
+    },
+    "EDNSOptionRule": {
+      "raw_name": "EDNSOption",
+      "yaml_type": "EDNSOption",
+      "lua_name": "EDNSOptionRule",
+      "parameters": [
+        {
+          "name": "option_code",
+          "type": "u16"
+        }
+      ]
+    },
+    "EDNSVersionRule": {
+      "raw_name": "EDNSVersion",
+      "yaml_type": "EDNSVersion",
+      "lua_name": "EDNSVersionRule",
+      "parameters": [
+        {
+          "name": "version",
+          "type": "u8"
+        }
+      ]
+    },
+    "ERCodeRule": {
+      "raw_name": "ERCode",
+      "yaml_type": "ERCode",
+      "lua_name": "ERCodeRule",
+      "parameters": [
+        {
+          "name": "rcode",
+          "type": "RCode",
+          "rust_type": "String"
+        }
+      ]
+    },
+    "HTTPHeaderRule": {
+      "raw_name": "HTTPHeader",
+      "yaml_type": "HTTPHeader",
+      "lua_name": "HTTPHeaderRule",
+      "parameters": [
+        {
+          "name": "header",
+          "type": "String"
+        },
+        {
+          "name": "expression",
+          "type": "String"
+        }
+      ]
+    },
+    "HTTPPathRegexRule": {
+      "raw_name": "HTTPPathRegex",
+      "yaml_type": "HTTPPathRegex",
+      "lua_name": "HTTPPathRegexRule",
+      "parameters": [
+        {
+          "name": "expression",
+          "type": "String"
+        }
+      ]
+    },
+    "HTTPPathRule": {
+      "raw_name": "HTTPPath",
+      "yaml_type": "HTTPPath",
+      "lua_name": "HTTPPathRule",
+      "parameters": [
+        {
+          "name": "path",
+          "type": "String"
+        }
+      ]
+    },
+    "IncomingProtocolRule": {
+      "raw_name": "IncomingProtocol",
+      "yaml_type": "IncomingProtocol",
+      "lua_name": "IncomingProtocolRule",
+      "parameters": [
+        {
+          "name": "protocol",
+          "type": "String"
+        }
+      ]
+    },
+    "KeyValueStoreLookupRule": {
+      "raw_name": "KeyValueStoreLookup",
+      "yaml_type": "KeyValueStoreLookup",
+      "lua_name": "KeyValueStoreLookupRule",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "kvs_name",
+          "type": "String"
+        },
+        {
+          "name": "lookup_key_name",
+          "type": "String"
+        }
+      ]
+    },
+    "KeyValueStoreRangeLookupRule": {
+      "raw_name": "KeyValueStoreRangeLookup",
+      "yaml_type": "KeyValueStoreRangeLookup",
+      "lua_name": "KeyValueStoreRangeLookupRule",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "kvs_name",
+          "type": "String"
+        },
+        {
+          "name": "lookup_key_name",
+          "type": "String"
+        }
+      ]
+    },
+    "LuaFFIPerThreadRule": {
+      "raw_name": "LuaFFIPerThread",
+      "yaml_type": "LuaFFIPerThread",
+      "lua_name": "LuaFFIPerThreadRule",
+      "parameters": [
+        {
+          "name": "code",
+          "type": "String"
+        }
+      ]
+    },
+    "LuaFFIRule": {
+      "raw_name": "LuaFFI",
+      "yaml_type": "LuaFFI",
+      "lua_name": "LuaFFIRule",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "function_name",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "function_code",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "function_file",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "LuaRule": {
+      "raw_name": "lua",
+      "yaml_type": "Lua",
+      "lua_name": "LuaRule",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "function_name",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "function_code",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "function_file",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "MaxQPSIPRule": {
+      "raw_name": "MaxQPSIP",
+      "yaml_type": "MaxQPSIP",
+      "lua_name": "MaxQPSIPRule",
+      "parameters": [
+        {
+          "name": "qps",
+          "type": "u32"
+        },
+        {
+          "name": "ipv4_mask",
+          "type": "u8",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "ipv6_mask",
+          "type": "u8",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "burst",
+          "type": "u32",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "expiration",
+          "type": "u32",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "cleanup_delay",
+          "type": "u32",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "scan_fraction",
+          "type": "u32",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "shards",
+          "type": "u32",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "MaxQPSRule": {
+      "raw_name": "MaxQPS",
+      "yaml_type": "MaxQPS",
+      "lua_name": "MaxQPSRule",
+      "parameters": [
+        {
+          "name": "qps",
+          "type": "u32"
+        },
+        {
+          "name": "burst",
+          "type": "u32",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "NetmaskGroupRule": {
+      "raw_name": "NetmaskGroup",
+      "yaml_type": "NetmaskGroup",
+      "lua_name": "NetmaskGroupRule",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "netmask_group_name",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "netmasks",
+          "type": "Vec\u003cString\u003e",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "source",
+          "type": "bool",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "quiet",
+          "type": "bool",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "NotRule": {
+      "raw_name": "Not",
+      "yaml_type": "Not",
+      "lua_name": "NotRule",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "selector",
+          "type": "Selector"
+        }
+      ]
+    },
+    "OpcodeRule": {
+      "raw_name": "opcode",
+      "yaml_type": "Opcode",
+      "lua_name": "OpcodeRule",
+      "parameters": [
+        {
+          "name": "code",
+          "type": "Opcode",
+          "rust_type": "String"
+        }
+      ]
+    },
+    "OrRule": {
+      "raw_name": "Or",
+      "yaml_type": "Or",
+      "lua_name": "OrRule",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "selectors",
+          "type": "Vec\u003cSelector\u003e",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "PayloadSizeRule": {
+      "raw_name": "PayloadSize",
+      "yaml_type": "PayloadSize",
+      "lua_name": "PayloadSizeRule",
+      "parameters": [
+        {
+          "name": "comparison",
+          "type": "String"
+        },
+        {
+          "name": "size",
+          "type": "u16"
+        }
+      ]
+    },
+    "PoolAvailableRule": {
+      "raw_name": "PoolAvailable",
+      "yaml_type": "PoolAvailable",
+      "lua_name": "PoolAvailableRule",
+      "parameters": [
+        {
+          "name": "pool",
+          "type": "String"
+        }
+      ]
+    },
+    "PoolOutstandingRule": {
+      "raw_name": "PoolOutstanding",
+      "yaml_type": "PoolOutstanding",
+      "lua_name": "PoolOutstandingRule",
+      "parameters": [
+        {
+          "name": "pool",
+          "type": "String"
+        },
+        {
+          "name": "max_outstanding",
+          "type": "u64"
+        }
+      ]
+    },
+    "ProbaRule": {
+      "raw_name": "proba",
+      "yaml_type": "Proba",
+      "lua_name": "ProbaRule",
+      "parameters": [
+        {
+          "name": "probability",
+          "type": "f64"
+        }
+      ]
+    },
+    "ProxyProtocolValueRule": {
+      "raw_name": "ProxyProtocolValue",
+      "yaml_type": "ProxyProtocolValue",
+      "lua_name": "ProxyProtocolValueRule",
+      "parameters": [
+        {
+          "name": "option_type",
+          "type": "u8"
+        },
+        {
+          "name": "option_value",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "QClassRule": {
+      "raw_name": "QClass",
+      "yaml_type": "QClass",
+      "lua_name": "QClassRule",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "qclass",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "numeric_value",
+          "type": "u16",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "QNameLabelsCountRule": {
+      "raw_name": "QNameLabelsCount",
+      "yaml_type": "QNameLabelsCount",
+      "lua_name": "QNameLabelsCountRule",
+      "parameters": [
+        {
+          "name": "min_labels_count",
+          "type": "u16"
+        },
+        {
+          "name": "max_labels_count",
+          "type": "u16"
+        }
+      ]
+    },
+    "QNameRule": {
+      "raw_name": "QName",
+      "yaml_type": "QName",
+      "lua_name": "QNameRule",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "qname",
+          "type": "String"
+        }
+      ]
+    },
+    "QNameSetRule": {
+      "raw_name": "QNameSet",
+      "yaml_type": "QNameSet",
+      "lua_name": "QNameSetRule",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "qnames",
+          "type": "Vec\u003cString\u003e"
+        }
+      ]
+    },
+    "QNameSuffixRule": {
+      "raw_name": "QNameSuffix",
+      "yaml_type": "QNameSuffix",
+      "lua_name": "QNameSuffixRule",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "suffixes",
+          "type": "Vec\u003cString\u003e"
+        },
+        {
+          "name": "quiet",
+          "type": "bool",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "QNameWireLengthRule": {
+      "raw_name": "QNameWireLength",
+      "yaml_type": "QNameWireLength",
+      "lua_name": "QNameWireLengthRule",
+      "parameters": [
+        {
+          "name": "min",
+          "type": "u16"
+        },
+        {
+          "name": "max",
+          "type": "u16"
+        }
+      ]
+    },
+    "QTypeRule": {
+      "raw_name": "QType",
+      "yaml_type": "QType",
+      "lua_name": "QTypeRule",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "qtype",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "numeric_value",
+          "type": "u16",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "RCodeRule": {
+      "raw_name": "RCode",
+      "yaml_type": "RCode",
+      "lua_name": "RCodeRule",
+      "parameters": [
+        {
+          "name": "rcode",
+          "type": "RCode",
+          "rust_type": "String"
+        }
+      ]
+    },
+    "RDRule": {
+      "raw_name": "RD",
+      "yaml_type": "RD",
+      "lua_name": "RDRule"
+    },
+    "RE2Rule": {
+      "raw_name": "RE2",
+      "yaml_type": "RE2",
+      "lua_name": "RE2Rule",
+      "parameters": [
+        {
+          "name": "expression",
+          "type": "String"
+        }
+      ]
+    },
+    "RecordsCountRule": {
+      "raw_name": "RecordsCount",
+      "yaml_type": "RecordsCount",
+      "lua_name": "RecordsCountRule",
+      "parameters": [
+        {
+          "name": "section",
+          "type": "u8"
+        },
+        {
+          "name": "minimum",
+          "type": "u16"
+        },
+        {
+          "name": "maximum",
+          "type": "u16"
+        }
+      ]
+    },
+    "RecordsTypeCountRule": {
+      "raw_name": "RecordsTypeCount",
+      "yaml_type": "RecordsTypeCount",
+      "lua_name": "RecordsTypeCountRule",
+      "parameters": [
+        {
+          "name": "section",
+          "type": "u8"
+        },
+        {
+          "name": "record_type",
+          "type": "u16"
+        },
+        {
+          "name": "minimum",
+          "type": "u16"
+        },
+        {
+          "name": "maximum",
+          "type": "u16"
+        }
+      ]
+    },
+    "RegexRule": {
+      "raw_name": "regex",
+      "yaml_type": "Regex",
+      "lua_name": "RegexRule",
+      "parameters": [
+        {
+          "name": "expression",
+          "type": "String"
+        }
+      ]
+    },
+    "SNIRule": {
+      "raw_name": "SNI",
+      "yaml_type": "SNI",
+      "lua_name": "SNIRule",
+      "parameters": [
+        {
+          "name": "server_name",
+          "type": "String"
+        }
+      ]
+    },
+    "TCPRule": {
+      "raw_name": "TCP",
+      "yaml_type": "TCP",
+      "lua_name": "TCPRule",
+      "parameters": [
+        {
+          "name": "tcp",
+          "type": "bool"
+        }
+      ]
+    },
+    "TagRule": {
+      "raw_name": "Tag",
+      "yaml_type": "Tag",
+      "lua_name": "TagRule",
+      "skip_lua": true,
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "String"
+        },
+        {
+          "name": "value",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "empty-as-wildcard",
+          "type": "bool",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "TimedIPSetRule": {
+      "raw_name": "TimedIPSet",
+      "yaml_type": "TimedIPSet",
+      "lua_name": "TimedIPSetRule",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "set_name",
+          "type": "String"
+        }
+      ]
+    },
+    "TrailingDataRule": {
+      "raw_name": "TrailingData",
+      "yaml_type": "TrailingData",
+      "lua_name": "TrailingDataRule"
+    }
+  },
+  "actions_by_lua": {
+    "AllowAction": {
+      "raw_name": "allow",
+      "yaml_type": "Allow",
+      "lua_name": "AllowAction"
+    },
+    "ContinueAction": {
+      "raw_name": "continue",
+      "yaml_type": "Continue",
+      "lua_name": "ContinueAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "action",
+          "type": "Action"
+        }
+      ]
+    },
+    "DelayAction": {
+      "raw_name": "delay",
+      "yaml_type": "Delay",
+      "lua_name": "DelayAction",
+      "parameters": [
+        {
+          "name": "msec",
+          "type": "u32"
+        }
+      ]
+    },
+    "DnstapLogAction": {
+      "raw_name": "DnstapLog",
+      "yaml_type": "DnstapLog",
+      "lua_name": "DnstapLogAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "identity",
+          "type": "String"
+        },
+        {
+          "name": "logger_name",
+          "type": "String"
+        },
+        {
+          "name": "alter_function_name",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "alter_function_code",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "alter_function_file",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "DropAction": {
+      "raw_name": "drop",
+      "yaml_type": "Drop",
+      "lua_name": "DropAction"
+    },
+    "ERCodeAction": {
+      "raw_name": "ERCode",
+      "yaml_type": "ERCode",
+      "lua_name": "ERCodeAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "rcode",
+          "type": "RCode",
+          "rust_type": "String"
+        },
+        {
+          "name": "vars",
+          "type": "ResponseConfig",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "HTTPStatusAction": {
+      "raw_name": "HTTPStatus",
+      "yaml_type": "HTTPStatus",
+      "lua_name": "HTTPStatusAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "status",
+          "type": "u16"
+        },
+        {
+          "name": "body",
+          "type": "PacketBuffer",
+          "rust_type": "String"
+        },
+        {
+          "name": "content_type",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "vars",
+          "type": "ResponseConfig",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "KeyValueStoreLookupAction": {
+      "raw_name": "KeyValueStoreLookup",
+      "yaml_type": "KeyValueStoreLookup",
+      "lua_name": "KeyValueStoreLookupAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "kvs_name",
+          "type": "String"
+        },
+        {
+          "name": "lookup_key_name",
+          "type": "String"
+        },
+        {
+          "name": "destination_tag",
+          "type": "String"
+        }
+      ]
+    },
+    "KeyValueStoreRangeLookupAction": {
+      "raw_name": "KeyValueStoreRangeLookup",
+      "yaml_type": "KeyValueStoreRangeLookup",
+      "lua_name": "KeyValueStoreRangeLookupAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "kvs_name",
+          "type": "String"
+        },
+        {
+          "name": "lookup_key_name",
+          "type": "String"
+        },
+        {
+          "name": "destination_tag",
+          "type": "String"
+        }
+      ]
+    },
+    "LogAction": {
+      "raw_name": "log",
+      "yaml_type": "Log",
+      "lua_name": "LogAction",
+      "parameters": [
+        {
+          "name": "file_name",
+          "type": "String",
+          "has_default": true
+        },
+        {
+          "name": "binary",
+          "type": "bool",
+          "has_default": true
+        },
+        {
+          "name": "append",
+          "type": "bool",
+          "has_default": true
+        },
+        {
+          "name": "buffered",
+          "type": "bool",
+          "has_default": true
+        },
+        {
+          "name": "verbose_only",
+          "type": "bool",
+          "has_default": true
+        },
+        {
+          "name": "include_timestamp",
+          "type": "bool",
+          "has_default": true
+        }
+      ]
+    },
+    "LuaAction": {
+      "raw_name": "lua",
+      "yaml_type": "Lua",
+      "lua_name": "LuaAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "function_name",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "function_code",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "function_file",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "LuaFFIAction": {
+      "raw_name": "LuaFFI",
+      "yaml_type": "LuaFFI",
+      "lua_name": "LuaFFIAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "function_name",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "function_code",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "function_file",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "LuaFFIPerThreadAction": {
+      "raw_name": "LuaFFIPerThread",
+      "yaml_type": "LuaFFIPerThread",
+      "lua_name": "LuaFFIPerThreadAction",
+      "parameters": [
+        {
+          "name": "code",
+          "type": "String"
+        }
+      ]
+    },
+    "NegativeAndSOAAction": {
+      "raw_name": "NegativeAndSOA",
+      "yaml_type": "NegativeAndSOA",
+      "lua_name": "NegativeAndSOAAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "nxd",
+          "type": "bool"
+        },
+        {
+          "name": "zone",
+          "type": "DNSName",
+          "rust_type": "String"
+        },
+        {
+          "name": "ttl",
+          "type": "u32"
+        },
+        {
+          "name": "mname",
+          "type": "DNSName",
+          "rust_type": "String"
+        },
+        {
+          "name": "rname",
+          "type": "DNSName",
+          "rust_type": "String"
+        },
+        {
+          "name": "soa_parameters",
+          "type": "SOAParams"
+        },
+        {
+          "name": "soa_in_authority",
+          "type": "bool",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "vars",
+          "type": "ResponseConfig",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "NoneAction": {
+      "raw_name": "none",
+      "yaml_type": "None",
+      "lua_name": "NoneAction"
+    },
+    "PoolAction": {
+      "raw_name": "pool",
+      "yaml_type": "Pool",
+      "lua_name": "PoolAction",
+      "parameters": [
+        {
+          "name": "pool_name",
+          "type": "String"
+        },
+        {
+          "name": "stop_processing",
+          "type": "bool",
+          "has_default": true
+        }
+      ]
+    },
+    "QPSAction": {
+      "raw_name": "QPS",
+      "yaml_type": "QPS",
+      "lua_name": "QPSAction",
+      "parameters": [
+        {
+          "name": "limit",
+          "type": "u32"
+        }
+      ]
+    },
+    "QPSPoolAction": {
+      "raw_name": "QPSPool",
+      "yaml_type": "QPSPool",
+      "lua_name": "QPSPoolAction",
+      "parameters": [
+        {
+          "name": "limit",
+          "type": "u32"
+        },
+        {
+          "name": "pool_name",
+          "type": "String"
+        },
+        {
+          "name": "stop_processing",
+          "type": "bool",
+          "has_default": true
+        }
+      ]
+    },
+    "RCodeAction": {
+      "raw_name": "RCode",
+      "yaml_type": "RCode",
+      "lua_name": "RCodeAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "rcode",
+          "type": "RCode",
+          "rust_type": "String"
+        },
+        {
+          "name": "vars",
+          "type": "ResponseConfig",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "RemoteLogAction": {
+      "raw_name": "RemoteLog",
+      "yaml_type": "RemoteLog",
+      "lua_name": "RemoteLogAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "logger_name",
+          "type": "String"
+        },
+        {
+          "name": "alter_function_name",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "alter_function_code",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "alter_function_file",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "server_id",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "use_server_id",
+          "type": "bool",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "ip_encrypt_key",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "ip_encrypt_method",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "export_tags",
+          "type": "Vec\u003cString\u003e",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "export_tags_key_only",
+          "type": "bool",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "export_tags_prefixes",
+          "type": "Vec\u003cString\u003e",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "export_tags_strip_prefixes",
+          "type": "bool",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "metas",
+          "type": "Vec\u003cProtoBufMetaConfiguration\u003e",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "SNMPTrapAction": {
+      "raw_name": "SNMPTrap",
+      "yaml_type": "SNMPTrap",
+      "lua_name": "SNMPTrapAction",
+      "parameters": [
+        {
+          "name": "reason",
+          "type": "String",
+          "has_default": true
+        }
+      ]
+    },
+    "SetAdditionalProxyProtocolValueAction": {
+      "raw_name": "SetAdditionalProxyProtocolValue",
+      "yaml_type": "SetAdditionalProxyProtocolValue",
+      "lua_name": "SetAdditionalProxyProtocolValueAction",
+      "parameters": [
+        {
+          "name": "proxy_type",
+          "type": "u8"
+        },
+        {
+          "name": "value",
+          "type": "String"
+        }
+      ]
+    },
+    "SetDisableECSAction": {
+      "raw_name": "SetDisableECS",
+      "yaml_type": "SetDisableECS",
+      "lua_name": "SetDisableECSAction"
+    },
+    "SetDisableValidationAction": {
+      "raw_name": "SetDisableValidation",
+      "yaml_type": "SetDisableValidation",
+      "lua_name": "SetDisableValidationAction"
+    },
+    "SetECSAction": {
+      "raw_name": "SetECS",
+      "yaml_type": "SetECS",
+      "lua_name": "SetECSAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "ipv4",
+          "type": "String"
+        },
+        {
+          "name": "ipv6",
+          "type": "String",
+          "has_default": true
+        }
+      ]
+    },
+    "SetECSOverrideAction": {
+      "raw_name": "SetECSOverride",
+      "yaml_type": "SetECSOverride",
+      "lua_name": "SetECSOverrideAction",
+      "parameters": [
+        {
+          "name": "override_existing",
+          "type": "bool"
+        }
+      ]
+    },
+    "SetECSPrefixLengthAction": {
+      "raw_name": "SetECSPrefixLength",
+      "yaml_type": "SetECSPrefixLength",
+      "lua_name": "SetECSPrefixLengthAction",
+      "parameters": [
+        {
+          "name": "ipv4",
+          "type": "u16"
+        },
+        {
+          "name": "ipv6",
+          "type": "u16"
+        }
+      ]
+    },
+    "SetEDNSOptionAction": {
+      "raw_name": "SetEDNSOption",
+      "yaml_type": "SetEDNSOption",
+      "lua_name": "SetEDNSOptionAction",
+      "parameters": [
+        {
+          "name": "code",
+          "type": "u32"
+        },
+        {
+          "name": "data",
+          "type": "String"
+        }
+      ]
+    },
+    "SetExtendedDNSErrorAction": {
+      "raw_name": "SetExtendedDNSError",
+      "yaml_type": "SetExtendedDNSError",
+      "lua_name": "SetExtendedDNSErrorAction",
+      "parameters": [
+        {
+          "name": "info_code",
+          "type": "u16"
+        },
+        {
+          "name": "extra_text",
+          "type": "String",
+          "has_default": true
+        },
+        {
+          "name": "clear_existing_entries",
+          "type": "bool",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "SetMacAddrAction": {
+      "raw_name": "SetMacAddr",
+      "yaml_type": "SetMacAddr",
+      "lua_name": "SetMacAddrAction",
+      "parameters": [
+        {
+          "name": "code",
+          "type": "u32"
+        }
+      ]
+    },
+    "SetMaxReturnedTTLAction": {
+      "raw_name": "SetMaxReturnedTTL",
+      "yaml_type": "SetMaxReturnedTTL",
+      "lua_name": "SetMaxReturnedTTLAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "max",
+          "type": "u32"
+        }
+      ]
+    },
+    "SetNoRecurseAction": {
+      "raw_name": "SetNoRecurse",
+      "yaml_type": "SetNoRecurse",
+      "lua_name": "SetNoRecurseAction"
+    },
+    "SetProxyProtocolValuesAction": {
+      "raw_name": "SetProxyProtocolValues",
+      "yaml_type": "SetProxyProtocolValues",
+      "lua_name": "SetProxyProtocolValuesAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "values",
+          "type": "Vec\u003cProxyProtocolValueConfiguration\u003e",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "SetSkipCacheAction": {
+      "raw_name": "SetSkipCache",
+      "yaml_type": "SetSkipCache",
+      "lua_name": "SetSkipCacheAction"
+    },
+    "SetTagAction": {
+      "raw_name": "SetTag",
+      "yaml_type": "SetTag",
+      "lua_name": "SetTagAction",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "String"
+        },
+        {
+          "name": "value",
+          "type": "String"
+        }
+      ]
+    },
+    "SetTempFailureCacheTTLAction": {
+      "raw_name": "SetTempFailureCacheTTL",
+      "yaml_type": "SetTempFailureCacheTTL",
+      "lua_name": "SetTempFailureCacheTTLAction",
+      "parameters": [
+        {
+          "name": "ttl",
+          "type": "u32"
+        }
+      ]
+    },
+    "SetTraceAction": {
+      "raw_name": "SetTrace",
+      "yaml_type": "SetTrace",
+      "lua_name": "SetTraceAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "value",
+          "type": "bool"
+        },
+        {
+          "name": "remote_loggers",
+          "type": "Vec\u003cString\u003e",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "use_incoming_traceparent",
+          "type": "bool",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "traceparent_edns_option_code",
+          "type": "u16",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "strip_incoming_traceparent",
+          "type": "bool",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "send_downstream_traceparent",
+          "type": "bool",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "SpoofAction": {
+      "raw_name": "Spoof",
+      "yaml_type": "Spoof",
+      "lua_name": "SpoofAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "ips",
+          "type": "Vec\u003cString\u003e"
+        },
+        {
+          "name": "vars",
+          "type": "ResponseConfig",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "SpoofCNAMEAction": {
+      "raw_name": "SpoofCNAME",
+      "yaml_type": "SpoofCNAME",
+      "lua_name": "SpoofCNAMEAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "cname",
+          "type": "String"
+        },
+        {
+          "name": "vars",
+          "type": "ResponseConfig",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "SpoofPacketAction": {
+      "raw_name": "SpoofPacket",
+      "yaml_type": "SpoofPacket",
+      "lua_name": "SpoofPacketAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "response",
+          "type": "String"
+        },
+        {
+          "name": "len",
+          "type": "u32"
+        }
+      ]
+    },
+    "SpoofRawAction": {
+      "raw_name": "SpoofRaw",
+      "yaml_type": "SpoofRaw",
+      "lua_name": "SpoofRawAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "answers",
+          "type": "Vec\u003cString\u003e"
+        },
+        {
+          "name": "qtype_for_any",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "vars",
+          "type": "ResponseConfig",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "SpoofSVCAction": {
+      "raw_name": "SpoofSVC",
+      "yaml_type": "SpoofSVC",
+      "lua_name": "SpoofSVCAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "parameters",
+          "type": "Vec\u003cSVCRecordParameters\u003e"
+        },
+        {
+          "name": "vars",
+          "type": "ResponseConfig",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "TCAction": {
+      "raw_name": "TC",
+      "yaml_type": "TC",
+      "lua_name": "TCAction"
+    },
+    "TeeAction": {
+      "raw_name": "tee",
+      "yaml_type": "Tee",
+      "lua_name": "TeeAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "rca",
+          "type": "ComboAddress",
+          "rust_type": "String"
+        },
+        {
+          "name": "lca",
+          "type": "OptionalComboAddress",
+          "rust_type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "add_ecs",
+          "type": "bool",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "add_proxy_protocol",
+          "type": "bool",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "UnsetTagAction": {
+      "raw_name": "UnsetTag",
+      "yaml_type": "UnsetTag",
+      "lua_name": "UnsetTagAction",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "String"
+        }
+      ]
+    }
+  },
+  "response_actions_by_lua": {
+    "AllowResponseAction": {
+      "raw_name": "allow",
+      "yaml_type": "Allow",
+      "lua_name": "AllowResponseAction"
+    },
+    "ClearRecordTypesResponseAction": {
+      "raw_name": "ClearRecordTypes",
+      "yaml_type": "ClearRecordTypes",
+      "lua_name": "ClearRecordTypesResponseAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "types",
+          "type": "Vec\u003cu16\u003e",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "DelayResponseAction": {
+      "raw_name": "delay",
+      "yaml_type": "Delay",
+      "lua_name": "DelayResponseAction",
+      "parameters": [
+        {
+          "name": "msec",
+          "type": "u32"
+        }
+      ]
+    },
+    "DnstapLogResponseAction": {
+      "raw_name": "DnstapLog",
+      "yaml_type": "DnstapLog",
+      "lua_name": "DnstapLogResponseAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "identity",
+          "type": "String"
+        },
+        {
+          "name": "logger_name",
+          "type": "String"
+        },
+        {
+          "name": "alter_function_name",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "alter_function_code",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "alter_function_file",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "DropResponseAction": {
+      "raw_name": "drop",
+      "yaml_type": "Drop",
+      "lua_name": "DropResponseAction"
+    },
+    "LimitTTLResponseAction": {
+      "raw_name": "LimitTTL",
+      "yaml_type": "LimitTTL",
+      "lua_name": "LimitTTLResponseAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "min",
+          "type": "u32"
+        },
+        {
+          "name": "max",
+          "type": "u32"
+        },
+        {
+          "name": "types",
+          "type": "Vec\u003cu16\u003e",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "LogResponseAction": {
+      "raw_name": "log",
+      "yaml_type": "Log",
+      "lua_name": "LogResponseAction",
+      "parameters": [
+        {
+          "name": "file_name",
+          "type": "String",
+          "has_default": true
+        },
+        {
+          "name": "append",
+          "type": "bool",
+          "has_default": true
+        },
+        {
+          "name": "buffered",
+          "type": "bool",
+          "has_default": true
+        },
+        {
+          "name": "verbose_only",
+          "type": "bool",
+          "has_default": true
+        },
+        {
+          "name": "include_timestamp",
+          "type": "bool",
+          "has_default": true
+        }
+      ]
+    },
+    "LuaFFIPerThreadResponseAction": {
+      "raw_name": "LuaFFIPerThread",
+      "yaml_type": "LuaFFIPerThread",
+      "lua_name": "LuaFFIPerThreadResponseAction",
+      "parameters": [
+        {
+          "name": "code",
+          "type": "String"
+        }
+      ]
+    },
+    "LuaFFIResponseAction": {
+      "raw_name": "LuaFFI",
+      "yaml_type": "LuaFFI",
+      "lua_name": "LuaFFIResponseAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "function_name",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "function_code",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "function_file",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "LuaResponseAction": {
+      "raw_name": "lua",
+      "yaml_type": "Lua",
+      "lua_name": "LuaResponseAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "function_name",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "function_code",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "function_file",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "RemoteLogResponseAction": {
+      "raw_name": "RemoteLog",
+      "yaml_type": "RemoteLog",
+      "lua_name": "RemoteLogResponseAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "logger_name",
+          "type": "String"
+        },
+        {
+          "name": "alter_function_name",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "alter_function_code",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "alter_function_file",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "server_id",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "use_server_id",
+          "type": "bool",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "ip_encrypt_key",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "ip_encrypt_method",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "include_cname",
+          "type": "bool",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "export_extended_errors_to_meta",
+          "type": "String",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "export_tags",
+          "type": "Vec\u003cString\u003e",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "export_tags_key_only",
+          "type": "bool",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "export_tags_prefixes",
+          "type": "Vec\u003cString\u003e",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "export_tags_strip_prefixes",
+          "type": "bool",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "metas",
+          "type": "Vec\u003cProtoBufMetaConfiguration\u003e",
+          "has_default": true,
+          "optional": true
+        },
+        {
+          "name": "delay",
+          "type": "bool",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "SNMPTrapResponseAction": {
+      "raw_name": "SNMPTrap",
+      "yaml_type": "SNMPTrap",
+      "lua_name": "SNMPTrapResponseAction",
+      "parameters": [
+        {
+          "name": "reason",
+          "type": "String",
+          "has_default": true
+        }
+      ]
+    },
+    "SetEDNSOptionResponseAction": {
+      "raw_name": "SetEDNSOption",
+      "yaml_type": "SetEDNSOption",
+      "lua_name": "SetEDNSOptionResponseAction",
+      "parameters": [
+        {
+          "name": "code",
+          "type": "u32"
+        },
+        {
+          "name": "data",
+          "type": "String"
+        }
+      ]
+    },
+    "SetExtendedDNSErrorResponseAction": {
+      "raw_name": "SetExtendedDNSError",
+      "yaml_type": "SetExtendedDNSError",
+      "lua_name": "SetExtendedDNSErrorResponseAction",
+      "parameters": [
+        {
+          "name": "info_code",
+          "type": "u16"
+        },
+        {
+          "name": "extra_text",
+          "type": "String",
+          "has_default": true
+        },
+        {
+          "name": "clear_existing_entries",
+          "type": "bool",
+          "has_default": true,
+          "optional": true
+        }
+      ]
+    },
+    "SetMaxReturnedTTLResponseAction": {
+      "raw_name": "SetMaxReturnedTTL",
+      "yaml_type": "SetMaxReturnedTTL",
+      "lua_name": "SetMaxReturnedTTLResponseAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "max",
+          "type": "u32"
+        }
+      ]
+    },
+    "SetMaxTTLResponseAction": {
+      "raw_name": "SetMaxTTL",
+      "yaml_type": "SetMaxTTL",
+      "lua_name": "SetMaxTTLResponseAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "max",
+          "type": "u32"
+        }
+      ]
+    },
+    "SetMinTTLResponseAction": {
+      "raw_name": "SetMinTTL",
+      "yaml_type": "SetMinTTL",
+      "lua_name": "SetMinTTLResponseAction",
+      "skip_cpp": true,
+      "parameters": [
+        {
+          "name": "min",
+          "type": "u32"
+        }
+      ]
+    },
+    "SetReducedTTLResponseAction": {
+      "raw_name": "SetReducedTTL",
+      "yaml_type": "SetReducedTTL",
+      "lua_name": "SetReducedTTLResponseAction",
+      "parameters": [
+        {
+          "name": "percentage",
+          "type": "u8"
+        }
+      ]
+    },
+    "SetSkipCacheResponseAction": {
+      "raw_name": "SetSkipCache",
+      "yaml_type": "SetSkipCache",
+      "lua_name": "SetSkipCacheResponseAction"
+    },
+    "SetTagResponseAction": {
+      "raw_name": "SetTag",
+      "yaml_type": "SetTag",
+      "lua_name": "SetTagResponseAction",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "String"
+        },
+        {
+          "name": "value",
+          "type": "String"
+        }
+      ]
+    },
+    "TCResponseAction": {
+      "raw_name": "TC",
+      "yaml_type": "TC",
+      "lua_name": "TCResponseAction"
+    },
+    "UnsetTagResponseAction": {
+      "raw_name": "UnsetTag",
+      "yaml_type": "UnsetTag",
+      "lua_name": "UnsetTagResponseAction",
+      "parameters": [
+        {
+          "name": "tag",
+          "type": "String"
+        }
+      ]
+    }
+  },
+  "settings_by_lua": {
+    "addCapabilitiesToRetain": [
+      {
+        "lua_name": "addCapabilitiesToRetain",
+        "section": "general",
+        "field": "capabilities_to_retain",
+        "type": "Vec\u003cString\u003e"
+      }
+    ],
+    "fixupCase": [
+      {
+        "lua_name": "fixupCase",
+        "section": "general",
+        "field": "fixup_case",
+        "type": "bool"
+      }
+    ],
+    "loadTLSEngine": [
+      {
+        "lua_name": "loadTLSEngine",
+        "section": "tls_tuning",
+        "field": "engines",
+        "type": "Vec\u003cTlsEngineConfiguration\u003e"
+      }
+    ],
+    "loadTLSProvider": [
+      {
+        "lua_name": "loadTLSProvider",
+        "section": "tls_tuning",
+        "field": "providers",
+        "type": "Vec\u003cString\u003e"
+      }
+    ],
+    "setAddEDNSToSelfGeneratedResponses": [
+      {
+        "lua_name": "setAddEDNSToSelfGeneratedResponses",
+        "section": "general",
+        "field": "add_edns_to_self_generated_answers",
+        "type": "bool"
+      }
+    ],
+    "setAllowEmptyResponse": [
+      {
+        "lua_name": "setAllowEmptyResponse",
+        "section": "general",
+        "field": "allow_empty_responses",
+        "type": "bool"
+      }
+    ],
+    "setBanDurationForExceedingMaxReadIOsPerQuery": [
+      {
+        "lua_name": "setBanDurationForExceedingMaxReadIOsPerQuery",
+        "section": "tcp_tuning",
+        "field": "ban_duration_for_exceeding_max_read_ios_per_query",
+        "type": "u32"
+      }
+    ],
+    "setBanDurationForExceedingTCPTLSRate": [
+      {
+        "lua_name": "setBanDurationForExceedingTCPTLSRate",
+        "section": "tcp_tuning",
+        "field": "ban_duration_for_exceeding_tcp_tls_rate",
+        "type": "u32"
+      }
+    ],
+    "setCacheCleaningDelay": [
+      {
+        "lua_name": "setCacheCleaningDelay",
+        "section": "cache_settings",
+        "field": "cleaning_delay",
+        "type": "u16"
+      }
+    ],
+    "setCacheCleaningPercentage": [
+      {
+        "lua_name": "setCacheCleaningPercentage",
+        "section": "cache_settings",
+        "field": "cleaning_percentage",
+        "type": "u16"
+      }
+    ],
+    "setConsistentHashingBalancingFactor": [
+      {
+        "lua_name": "setConsistentHashingBalancingFactor",
+        "section": "load_balancing_policies",
+        "field": "consistent_hashing_balancing_factor",
+        "type": "f64"
+      }
+    ],
+    "setConsoleBindFatal": [
+      {
+        "lua_name": "setConsoleBindFatal",
+        "section": "console",
+        "field": "bind_fatal",
+        "type": "bool"
+      }
+    ],
+    "setConsoleConnectionsLogging": [
+      {
+        "lua_name": "setConsoleConnectionsLogging",
+        "section": "console",
+        "field": "log_connections",
+        "type": "bool"
+      }
+    ],
+    "setConsoleMaximumConcurrentConnections": [
+      {
+        "lua_name": "setConsoleMaximumConcurrentConnections",
+        "section": "console",
+        "field": "max_concurrent_connections",
+        "type": "u64"
+      }
+    ],
+    "setConsoleOutputMaxMsgSize": [
+      {
+        "lua_name": "setConsoleOutputMaxMsgSize",
+        "section": "console",
+        "field": "maximum_output_size",
+        "type": "u32"
+      }
+    ],
+    "setDoHDownstreamCleanupInterval": [
+      {
+        "lua_name": "setDoHDownstreamCleanupInterval",
+        "section": "doh_tuning",
+        "field": "outgoing_cleanup_interval",
+        "type": "u64"
+      }
+    ],
+    "setDoHDownstreamMaxIdleTime": [
+      {
+        "lua_name": "setDoHDownstreamMaxIdleTime",
+        "section": "doh_tuning",
+        "field": "outgoing_max_idle_time",
+        "type": "u64"
+      }
+    ],
+    "setDropEmptyQueries": [
+      {
+        "lua_name": "setDropEmptyQueries",
+        "section": "general",
+        "field": "drop_empty_queries",
+        "type": "bool"
+      }
+    ],
+    "setDynBlocksPurgeInterval": [
+      {
+        "lua_name": "setDynBlocksPurgeInterval",
+        "section": "dynamic_rules_settings",
+        "field": "purge_interval",
+        "type": "u64"
+      }
+    ],
+    "setECSOverride": [
+      {
+        "lua_name": "setECSOverride",
+        "section": "edns_client_subnet",
+        "field": "override_existing",
+        "type": "bool"
+      }
+    ],
+    "setECSSourcePrefixV4": [
+      {
+        "lua_name": "setECSSourcePrefixV4",
+        "section": "edns_client_subnet",
+        "field": "source_prefix_v4",
+        "type": "u8"
+      }
+    ],
+    "setECSSourcePrefixV6": [
+      {
+        "lua_name": "setECSSourcePrefixV6",
+        "section": "edns_client_subnet",
+        "field": "source_prefix_v6",
+        "type": "u8"
+      }
+    ],
+    "setInternalOpenTelemetryTracing": [
+      {
+        "lua_name": "setInternalOpenTelemetryTracing",
+        "section": "open_telemetry_tracing",
+        "field": "internal_tracing",
+        "type": "Vec\u003cInternalTracingConfiguration\u003e"
+      }
+    ],
+    "setMaxCachedTCPConnectionsPerDownstream": [
+      {
+        "lua_name": "setMaxCachedTCPConnectionsPerDownstream",
+        "section": "tcp_tuning",
+        "field": "outgoing_max_idle_connection_per_backend",
+        "type": "u64"
+      }
+    ],
+    "setMaxIdleDoHConnectionsPerDownstream": [
+      {
+        "lua_name": "setMaxIdleDoHConnectionsPerDownstream",
+        "section": "doh_tuning",
+        "field": "outgoing_max_idle_connection_per_backend",
+        "type": "u64"
+      }
+    ],
+    "setMaxTCPClientThreads": [
+      {
+        "lua_name": "setMaxTCPClientThreads",
+        "section": "tcp_tuning",
+        "field": "worker_threads",
+        "type": "u32"
+      }
+    ],
+    "setMaxTCPConnectionDuration": [
+      {
+        "lua_name": "setMaxTCPConnectionDuration",
+        "section": "tcp_tuning",
+        "field": "max_connection_duration",
+        "type": "u64"
+      }
+    ],
+    "setMaxTCPConnectionRatePerClient": [
+      {
+        "lua_name": "setMaxTCPConnectionRatePerClient",
+        "section": "tcp_tuning",
+        "field": "max_connection_rate_per_client",
+        "type": "u64"
+      }
+    ],
+    "setMaxTCPConnectionsPerClient": [
+      {
+        "lua_name": "setMaxTCPConnectionsPerClient",
+        "section": "tcp_tuning",
+        "field": "max_connections_per_client",
+        "type": "u32"
+      }
+    ],
+    "setMaxTCPQueriesPerConnection": [
+      {
+        "lua_name": "setMaxTCPQueriesPerConnection",
+        "section": "tcp_tuning",
+        "field": "max_queries_per_connection",
+        "type": "u64"
+      }
+    ],
+    "setMaxTCPQueuedConnections": [
+      {
+        "lua_name": "setMaxTCPQueuedConnections",
+        "section": "tcp_tuning",
+        "field": "max_queued_connections",
+        "type": "u64"
+      }
+    ],
+    "setMaxTCPReadIOsPerQuery": [
+      {
+        "lua_name": "setMaxTCPReadIOsPerQuery",
+        "section": "tcp_tuning",
+        "field": "max_read_ios_per_query",
+        "type": "u32"
+      }
+    ],
+    "setMaxTLSNewSessionRatePerClient": [
+      {
+        "lua_name": "setMaxTLSNewSessionRatePerClient",
+        "section": "tcp_tuning",
+        "field": "max_tls_new_session_rate_per_client",
+        "type": "u64"
+      }
+    ],
+    "setMaxTLSResumedSessionRatePerClient": [
+      {
+        "lua_name": "setMaxTLSResumedSessionRatePerClient",
+        "section": "tcp_tuning",
+        "field": "max_tls_resumed_session_rate_per_client",
+        "type": "u64"
+      }
+    ],
+    "setMaxUDPOutstanding": [
+      {
+        "lua_name": "setMaxUDPOutstanding",
+        "section": "udp_tuning",
+        "field": "max_outstanding_per_backend",
+        "type": "u32"
+      }
+    ],
+    "setOpenTelemetryTracing": [
+      {
+        "lua_name": "setOpenTelemetryTracing",
+        "section": "open_telemetry_tracing",
+        "field": "enabled",
+        "type": "bool"
+      }
+    ],
+    "setOutgoingDoHWorkerThreads": [
+      {
+        "lua_name": "setOutgoingDoHWorkerThreads",
+        "section": "doh_tuning",
+        "field": "outgoing_worker_threads",
+        "type": "u32"
+      }
+    ],
+    "setOutgoingTLSSessionsCacheCleanupDelay": [
+      {
+        "lua_name": "setOutgoingTLSSessionsCacheCleanupDelay",
+        "section": "tls_tuning",
+        "field": "outgoing_tickets_cache_cleanup_delay",
+        "type": "u16"
+      }
+    ],
+    "setOutgoingTLSSessionsCacheMaxTicketValidity": [
+      {
+        "lua_name": "setOutgoingTLSSessionsCacheMaxTicketValidity",
+        "section": "tls_tuning",
+        "field": "outgoing_tickets_cache_validity",
+        "type": "u16"
+      }
+    ],
+    "setOutgoingTLSSessionsCacheMaxTicketsPerBackend": [
+      {
+        "lua_name": "setOutgoingTLSSessionsCacheMaxTicketsPerBackend",
+        "section": "tls_tuning",
+        "field": "max_outgoing_tickets_per_backend",
+        "type": "u16"
+      }
+    ],
+    "setPayloadSizeOnSelfGeneratedAnswers": [
+      {
+        "lua_name": "setPayloadSizeOnSelfGeneratedAnswers",
+        "section": "general",
+        "field": "edns_udp_payload_size_self_generated_answers",
+        "type": "u16"
+      }
+    ],
+    "setProxyProtocolApplyACLToProxiedClients": [
+      {
+        "lua_name": "setProxyProtocolApplyACLToProxiedClients",
+        "section": "proxy_protocol",
+        "field": "apply_acl_to_proxied_clients",
+        "type": "bool"
+      }
+    ],
+    "setProxyProtocolMaximumPayloadSize": [
+      {
+        "lua_name": "setProxyProtocolMaximumPayloadSize",
+        "section": "proxy_protocol",
+        "field": "maximum_payload_size",
+        "type": "u32"
+      }
+    ],
+    "setRandomizedIdsOverUDP": [
+      {
+        "lua_name": "setRandomizedIdsOverUDP",
+        "section": "udp_tuning",
+        "field": "randomize_ids_to_backend",
+        "type": "bool"
+      }
+    ],
+    "setRandomizedOutgoingSockets": [
+      {
+        "lua_name": "setRandomizedOutgoingSockets",
+        "section": "udp_tuning",
+        "field": "randomize_outgoing_sockets_to_backend",
+        "type": "bool"
+      }
+    ],
+    "setRingBuffersOptions": [
+      {
+        "lua_name": "setRingBuffersOptions",
+        "section": "ring_buffers",
+        "field": "lock_retries",
+        "type": "u64"
+      },
+      {
+        "lua_name": "setRingBuffersOptions",
+        "section": "ring_buffers",
+        "field": "record_queries",
+        "type": "bool"
+      },
+      {
+        "lua_name": "setRingBuffersOptions",
+        "section": "ring_buffers",
+        "field": "record_responses",
+        "type": "bool"
+      },
+      {
+        "lua_name": "setRingBuffersOptions",
+        "section": "ring_buffers",
+        "field": "sampling_rate",
+        "type": "u64"
+      }
+    ],
+    "setRingBuffersSize": [
+      {
+        "lua_name": "setRingBuffersSize",
+        "section": "ring_buffers",
+        "field": "size",
+        "type": "u64"
+      },
+      {
+        "lua_name": "setRingBuffersSize",
+        "section": "ring_buffers",
+        "field": "shards",
+        "type": "u64"
+      }
+    ],
+    "setRoundRobinFailOnNoServer": [
+      {
+        "lua_name": "setRoundRobinFailOnNoServer",
+        "section": "load_balancing_policies",
+        "field": "round_robin_servfail_on_no_server",
+        "type": "bool"
+      }
+    ],
+    "setSecurityPollInterval": [
+      {
+        "lua_name": "setSecurityPollInterval",
+        "section": "security_polling",
+        "field": "polling_interval",
+        "type": "u32"
+      }
+    ],
+    "setSecurityPollSuffix": [
+      {
+        "lua_name": "setSecurityPollSuffix",
+        "section": "security_polling",
+        "field": "suffix",
+        "type": "String"
+      }
+    ],
+    "setServFailWhenNoServer": [
+      {
+        "lua_name": "setServFailWhenNoServer",
+        "section": "load_balancing_policies",
+        "field": "servfail_on_no_server",
+        "type": "bool"
+      }
+    ],
+    "setServerID": [
+      {
+        "lua_name": "setServerID",
+        "section": "general",
+        "field": "server_id",
+        "type": "String"
+      }
+    ],
+    "setServerPolicy": [
+      {
+        "lua_name": "setServerPolicy",
+        "section": "load_balancing_policies",
+        "field": "default_policy",
+        "type": "String"
+      }
+    ],
+    "setStaleCacheEntriesTTL": [
+      {
+        "lua_name": "setStaleCacheEntriesTTL",
+        "section": "cache_settings",
+        "field": "stale_entries_ttl",
+        "type": "u32"
+      }
+    ],
+    "setSyslogFacility": [
+      {
+        "lua_name": "setSyslogFacility",
+        "section": "logging",
+        "field": "syslog_facility",
+        "type": "String"
+      }
+    ],
+    "setTCPConnectionRateInterval": [
+      {
+        "lua_name": "setTCPConnectionRateInterval",
+        "section": "tcp_tuning",
+        "field": "connection_rate_interval",
+        "type": "u64"
+      }
+    ],
+    "setTCPConnectionsMaskV4": [
+      {
+        "lua_name": "setTCPConnectionsMaskV4",
+        "section": "tcp_tuning",
+        "field": "connections_mask_v4",
+        "type": "u8"
+      }
+    ],
+    "setTCPConnectionsMaskV4Port": [
+      {
+        "lua_name": "setTCPConnectionsMaskV4Port",
+        "section": "tcp_tuning",
+        "field": "connections_mask_v4_port",
+        "type": "u8"
+      }
+    ],
+    "setTCPConnectionsMaskV6": [
+      {
+        "lua_name": "setTCPConnectionsMaskV6",
+        "section": "tcp_tuning",
+        "field": "connections_mask_v6",
+        "type": "u8"
+      }
+    ],
+    "setTCPConnectionsOverloadThreshold": [
+      {
+        "lua_name": "setTCPConnectionsOverloadThreshold",
+        "section": "tcp_tuning",
+        "field": "connections_overload_threshold",
+        "type": "u8"
+      }
+    ],
+    "setTCPDownstreamCleanupInterval": [
+      {
+        "lua_name": "setTCPDownstreamCleanupInterval",
+        "section": "tcp_tuning",
+        "field": "outgoing_cleanup_interval",
+        "type": "u64"
+      }
+    ],
+    "setTCPDownstreamMaxIdleTime": [
+      {
+        "lua_name": "setTCPDownstreamMaxIdleTime",
+        "section": "tcp_tuning",
+        "field": "outgoing_max_idle_time",
+        "type": "u64"
+      }
+    ],
+    "setTCPFastOpenKey": [
+      {
+        "lua_name": "setTCPFastOpenKey",
+        "section": "tcp_tuning",
+        "field": "fast_open_key",
+        "type": "String"
+      }
+    ],
+    "setTCPInternalPipeBufferSize": [
+      {
+        "lua_name": "setTCPInternalPipeBufferSize",
+        "section": "tcp_tuning",
+        "field": "internal_pipe_buffer_size",
+        "type": "u32"
+      }
+    ],
+    "setTCPRecvTimeout": [
+      {
+        "lua_name": "setTCPRecvTimeout",
+        "section": "tcp_tuning",
+        "field": "receive_timeout",
+        "type": "u32"
+      }
+    ],
+    "setTCPSendTimeout": [
+      {
+        "lua_name": "setTCPSendTimeout",
+        "section": "tcp_tuning",
+        "field": "send_timeout",
+        "type": "u32"
+      }
+    ],
+    "setUDPMultipleMessagesVectorSize": [
+      {
+        "lua_name": "setUDPMultipleMessagesVectorSize",
+        "section": "udp_tuning",
+        "field": "messages_per_round",
+        "type": "u32"
+      }
+    ],
+    "setUDPSocketBufferSizes": [
+      {
+        "lua_name": "setUDPSocketBufferSizes",
+        "section": "udp_tuning",
+        "field": "send_buffer_size",
+        "type": "u32"
+      },
+      {
+        "lua_name": "setUDPSocketBufferSizes",
+        "section": "udp_tuning",
+        "field": "receive_buffer_size",
+        "type": "u32"
+      }
+    ],
+    "setUDPTimeout": [
+      {
+        "lua_name": "setUDPTimeout",
+        "section": "udp_tuning",
+        "field": "timeout",
+        "type": "u8"
+      }
+    ],
+    "setVerbose": [
+      {
+        "lua_name": "setVerbose",
+        "section": "logging",
+        "field": "verbose",
+        "type": "bool"
+      }
+    ],
+    "setVerboseHealthChecks": [
+      {
+        "lua_name": "setVerboseHealthChecks",
+        "section": "logging",
+        "field": "verbose_health_checks",
+        "type": "bool"
+      }
+    ],
+    "setVerboseLogDestination": [
+      {
+        "lua_name": "setVerboseLogDestination",
+        "section": "logging",
+        "field": "verbose_log_destination",
+        "type": "String"
+      }
+    ],
+    "setWHashedPerturbation": [
+      {
+        "lua_name": "setWHashedPerturbation",
+        "section": "load_balancing_policies",
+        "field": "hash_perturbation",
+        "type": "u32"
+      }
+    ],
+    "setWebserverBindFatal": [
+      {
+        "lua_name": "setWebserverBindFatal",
+        "section": "webserver",
+        "field": "bind_fatal",
+        "type": "bool"
+      }
+    ],
+    "setWeightedBalancingFactor": [
+      {
+        "lua_name": "setWeightedBalancingFactor",
+        "section": "load_balancing_policies",
+        "field": "weighted_balancing_factor",
+        "type": "f64"
+      }
+    ],
+    "snmpAgent": [
+      {
+        "lua_name": "snmpAgent",
+        "section": "snmp",
+        "field": "enabled",
+        "type": "bool"
+      },
+      {
+        "lua_name": "snmpAgent",
+        "section": "snmp",
+        "field": "traps_enabled",
+        "type": "bool"
+      },
+      {
+        "lua_name": "snmpAgent",
+        "section": "snmp",
+        "field": "daemon_socket",
+        "type": "String"
+      }
+    ],
+    "truncateTC": [
+      {
+        "lua_name": "truncateTC",
+        "section": "general",
+        "field": "truncate_tc_answers",
+        "type": "bool"
+      }
+    ]
+  },
+  "structs": {
+    "backend": [
+      {
+        "name": "address",
+        "type": "String"
+      },
+      {
+        "name": "id",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "name",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "protocol",
+        "type": "String"
+      },
+      {
+        "name": "tls",
+        "type": "OutgoingTlsConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "doh",
+        "type": "OutgoingDohConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "use_client_subnet",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "use_proxy_protocol",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "queries_per_second",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "order",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "weight",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "udp_timeout",
+        "type": "u8",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "pools",
+        "type": "Vec\u003cString\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "tcp",
+        "type": "OutgoingTcpConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "ip_bind_addr_no_port",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "health_checks",
+        "type": "HealthCheckConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "source",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "sockets",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "disable_zero_scope",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "reconnect_on_up",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "max_in_flight",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "max_udp_outstanding",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "max_outstanding_queries",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "tcp_only",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "auto_upgrade",
+        "type": "OutgoingAutoUpgradeConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "max_concurrent_tcp_connections",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "proxy_protocol_advertise_tls",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "mac_address",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "cpus",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "xsk",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "dscp",
+        "type": "u8",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "bind": [
+      {
+        "name": "listen_address",
+        "type": "String"
+      },
+      {
+        "name": "reuseport",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "protocol",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "threads",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "interface",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "cpus",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "enable_proxy_protocol",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "pad_responses",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "tcp",
+        "type": "IncomingTcpConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "tls",
+        "type": "IncomingTlsConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "doh",
+        "type": "IncomingDohConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "doq",
+        "type": "IncomingDoqConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "quic",
+        "type": "IncomingQuicConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "dnscrypt",
+        "type": "IncomingDnscryptConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "additional_addresses",
+        "type": "Vec\u003cString\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "xsk",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "cache_settings": [
+      {
+        "name": "stale_entries_ttl",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "cleaning_delay",
+        "type": "u16",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "cleaning_percentage",
+        "type": "u16",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "carbon": [
+      {
+        "name": "address",
+        "type": "String"
+      },
+      {
+        "name": "name",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "interval",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "namespace",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "instance",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "cdb_kv_store": [
+      {
+        "name": "name",
+        "type": "String"
+      },
+      {
+        "name": "file_name",
+        "type": "String"
+      },
+      {
+        "name": "refresh_delay",
+        "type": "u32"
+      }
+    ],
+    "console": [
+      {
+        "name": "listen_address",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "key",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "acl",
+        "type": "Vec\u003cString\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "maximum_output_size",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "log_connections",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "max_concurrent_connections",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "bind_fatal",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "custom_load_balancing_policy": [
+      {
+        "name": "name",
+        "type": "String"
+      },
+      {
+        "name": "function_name",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "function_code",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "function_file",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "ffi",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "per_thread",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "dnstap_logger": [
+      {
+        "name": "name",
+        "type": "String"
+      },
+      {
+        "name": "transport",
+        "type": "String"
+      },
+      {
+        "name": "address",
+        "type": "String"
+      },
+      {
+        "name": "buffer_hint",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "flush_timeout",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "input_queue_size",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "output_queue_size",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "queue_notify_threshold",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "reopen_interval",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "connection_count",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "doh_tuning": [
+      {
+        "name": "outgoing_worker_threads",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "outgoing_max_idle_time",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "outgoing_cleanup_interval",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "outgoing_max_idle_connection_per_backend",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "dynamic_rule": [
+      {
+        "name": "type",
+        "type": "String"
+      },
+      {
+        "name": "seconds",
+        "type": "u32"
+      },
+      {
+        "name": "action_duration",
+        "type": "u32"
+      },
+      {
+        "name": "comment",
+        "type": "String"
+      },
+      {
+        "name": "rate",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "ratio",
+        "type": "f64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "action",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "warning_rate",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "warning_ratio",
+        "type": "f64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "tag_name",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "tag_value",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "visitor_function_name",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "visitor_function_code",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "visitor_function_file",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "rcode",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "allowed_rcodes",
+        "type": "Vec\u003cString\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "qtype",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "minimum_number_of_responses",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "minimum_global_cache_hit_ratio",
+        "type": "f64",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "dynamic_rules": [
+      {
+        "name": "name",
+        "type": "String"
+      },
+      {
+        "name": "mask_ipv4",
+        "type": "u8",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "mask_ipv6",
+        "type": "u8",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "mask_port",
+        "type": "u8",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "exclude_ranges",
+        "type": "Vec\u003cString\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "include_ranges",
+        "type": "Vec\u003cString\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "exclude_domains",
+        "type": "Vec\u003cString\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "rules",
+        "type": "Vec\u003cDynamicRuleConfiguration\u003e"
+      }
+    ],
+    "dynamic_rules_settings": [
+      {
+        "name": "purge_interval",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "default_action",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "ebpf": [
+      {
+        "name": "ipv4",
+        "type": "EbpfMapConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "ipv6",
+        "type": "EbpfMapConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "cidr_ipv4",
+        "type": "EbpfMapConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "cidr_ipv6",
+        "type": "EbpfMapConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "qnames",
+        "type": "EbpfMapConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "external",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "ebpf_map": [
+      {
+        "name": "max_entries",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "pinned_path",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "edns_client_subnet": [
+      {
+        "name": "override_existing",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "source_prefix_v4",
+        "type": "u8",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "source_prefix_v6",
+        "type": "u8",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "general": [
+      {
+        "name": "server_id",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "edns_udp_payload_size_self_generated_answers",
+        "type": "u16",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "add_edns_to_self_generated_answers",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "truncate_tc_answers",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "fixup_case",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "allow_empty_responses",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "drop_empty_queries",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "capabilities_to_retain",
+        "type": "Vec\u003cString\u003e",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "global": [
+      {
+        "name": "acl",
+        "type": "Vec\u003cString\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "backends",
+        "type": "Vec\u003cBackendConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "binds",
+        "type": "Vec\u003cBindConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "cache_hit_response_rules",
+        "type": "Vec\u003cResponseRuleConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "cache_inserted_response_rules",
+        "type": "Vec\u003cResponseRuleConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "cache_miss_rules",
+        "type": "Vec\u003cQueryRuleConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "cache_settings",
+        "type": "CacheSettingsConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "console",
+        "type": "ConsoleConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "dynamic_rules",
+        "type": "Vec\u003cDynamicRulesConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "dynamic_rules_settings",
+        "type": "DynamicRulesSettingsConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "ebpf",
+        "type": "EbpfConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "edns_client_subnet",
+        "type": "EdnsClientSubnetConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "general",
+        "type": "GeneralConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "key_value_stores",
+        "type": "KeyValueStoresConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "load_balancing_policies",
+        "type": "LoadBalancingPoliciesConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "logging",
+        "type": "LoggingConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "metrics",
+        "type": "MetricsConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "mmdbs",
+        "type": "Vec\u003cMmdbConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "netmask_groups",
+        "type": "Vec\u003cNetmaskGroupConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "packet_caches",
+        "type": "Vec\u003cPacketCacheConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "pools",
+        "type": "Vec\u003cPoolConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "proxy_protocol",
+        "type": "ProxyProtocolConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "query_count",
+        "type": "QueryCountConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "query_rules",
+        "type": "Vec\u003cQueryRuleConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "remote_logging",
+        "type": "RemoteLoggingConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "response_rules",
+        "type": "Vec\u003cResponseRuleConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "ring_buffers",
+        "type": "RingBuffersConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "security_polling",
+        "type": "SecurityPollingConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "selectors",
+        "type": "Vec\u003cSelector\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "self_answered_response_rules",
+        "type": "Vec\u003cResponseRuleConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "snmp",
+        "type": "SnmpConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "timed_ip_sets",
+        "type": "Vec\u003cTimedIpSetConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "tuning",
+        "type": "TuningConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "webserver",
+        "type": "WebserverConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "xfr_response_rules",
+        "type": "Vec\u003cResponseRuleConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "xsk",
+        "type": "Vec\u003cXskConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "timeout_response_rules",
+        "type": "Vec\u003cResponseRuleConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "health_check": [
+      {
+        "name": "mode",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "qname",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "qclass",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "qtype",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "function",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "lua",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "lua_file",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "validation_function",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "validation_lua",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "validation_lua_file",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "timeout",
+        "type": "u16",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "set_cd",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "max_failures",
+        "type": "u8",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "rise",
+        "type": "u8",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "interval",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "must_resolve",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "use_tcp",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "lazy",
+        "type": "LazyHealthCheckConfiguration",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "http_custom_response_header": [
+      {
+        "name": "key",
+        "type": "String"
+      },
+      {
+        "name": "value",
+        "type": "String"
+      }
+    ],
+    "http_out_options": [
+      {
+        "name": "timeout",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "fastopen",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "verify",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "http_responses_map": [
+      {
+        "name": "expression",
+        "type": "String"
+      },
+      {
+        "name": "status",
+        "type": "u16"
+      },
+      {
+        "name": "content",
+        "type": "String"
+      },
+      {
+        "name": "headers",
+        "type": "Vec\u003cHttpCustomResponseHeaderConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "incoming_dnscrypt": [
+      {
+        "name": "provider_name",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "certificates",
+        "type": "Vec\u003cIncomingDnscryptCertificateKeyPairConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "incoming_dnscrypt_certificate_key_pair": [
+      {
+        "name": "certificate",
+        "type": "String"
+      },
+      {
+        "name": "key",
+        "type": "String"
+      }
+    ],
+    "incoming_doh": [
+      {
+        "name": "provider",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "paths",
+        "type": "Vec\u003cString\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "idle_timeout",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "server_tokens",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "send_cache_control_headers",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "keep_incoming_headers",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "trust_forwarded_for_header",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "early_acl_drop",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "exact_path_matching",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "internal_pipe_buffer_size",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "custom_response_headers",
+        "type": "Vec\u003cHttpCustomResponseHeaderConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "responses_map",
+        "type": "Vec\u003cHttpResponsesMapConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "incoming_doq": [
+      {
+        "name": "max_concurrent_queries_per_connection",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "incoming_quic": [
+      {
+        "name": "idle_timeout",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "congestion_control_algorithm",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "internal_pipe_buffer_size",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "qlog_dir",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "incoming_tcp": [
+      {
+        "name": "max_in_flight_queries",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "listen_queue_size",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "fast_open_queue_size",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "max_concurrent_connections",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "incoming_tls": [
+      {
+        "name": "provider",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "certificates",
+        "type": "Vec\u003cIncomingTlsCertificateKeyPairConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "ciphers",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "ciphers_tls_13",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "ecdhe_curves",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "minimum_version",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "ticket_key_file",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "tickets_keys_rotation_delay",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "number_of_tickets_keys",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "prefer_server_ciphers",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "session_timeout",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "session_tickets",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "number_of_stored_sessions",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "ocsp_response_files",
+        "type": "Vec\u003cString\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "key_log_file",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "release_buffers",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "enable_renegotiation",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "async_mode",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "ktls",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "read_ahead",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "proxy_protocol_outside_tls",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "ignore_configuration_errors",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "incoming_tls_certificate_key_pair": [
+      {
+        "name": "certificate",
+        "type": "String"
+      },
+      {
+        "name": "key",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "password",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "internal_tracing": [
+      {
+        "name": "kind",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "remote_loggers",
+        "type": "Vec\u003cString\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "sample_rate",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "key_value_stores": [
+      {
+        "name": "lmdb",
+        "type": "Vec\u003cLmdbKvStoreConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "cdb",
+        "type": "Vec\u003cCdbKvStoreConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "mmdb",
+        "type": "Vec\u003cMmdbKvStoreConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "lookup_keys",
+        "type": "KvsLookupKeysConfiguration",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "kvs_lookup_key_qname": [
+      {
+        "name": "name",
+        "type": "String"
+      },
+      {
+        "name": "wire_format",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "kvs_lookup_key_source_ip": [
+      {
+        "name": "name",
+        "type": "String"
+      },
+      {
+        "name": "v4_mask",
+        "type": "u8",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "v6_mask",
+        "type": "u8",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "include_port",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "kvs_lookup_key_suffix": [
+      {
+        "name": "name",
+        "type": "String"
+      },
+      {
+        "name": "minimum_labels",
+        "type": "u16",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "wire_format",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "kvs_lookup_key_tag": [
+      {
+        "name": "name",
+        "type": "String"
+      },
+      {
+        "name": "tag",
+        "type": "String"
+      }
+    ],
+    "kvs_lookup_keys": [
+      {
+        "name": "source_ip_keys",
+        "type": "Vec\u003cKvsLookupKeySourceIpConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "qname_keys",
+        "type": "Vec\u003cKvsLookupKeyQnameConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "suffix_keys",
+        "type": "Vec\u003cKvsLookupKeySuffixConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "tag_keys",
+        "type": "Vec\u003cKvsLookupKeyTagConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "lazy_health_check": [
+      {
+        "name": "interval",
+        "type": "u16",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "min_sample_count",
+        "type": "u16",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "mode",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "sample_size",
+        "type": "u16",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "threshold",
+        "type": "u16",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "use_exponential_back_off",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "max_back_off",
+        "type": "u16",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "lmdb_kv_store": [
+      {
+        "name": "name",
+        "type": "String"
+      },
+      {
+        "name": "file_name",
+        "type": "String"
+      },
+      {
+        "name": "database_name",
+        "type": "String"
+      },
+      {
+        "name": "no_lock",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "load_balancing_policies": [
+      {
+        "name": "default_policy",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "servfail_on_no_server",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "round_robin_servfail_on_no_server",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "weighted_balancing_factor",
+        "type": "f64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "consistent_hashing_balancing_factor",
+        "type": "f64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "custom_policies",
+        "type": "Vec\u003cCustomLoadBalancingPolicyConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "hash_perturbation",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "logging": [
+      {
+        "name": "verbose",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "verbose_health_checks",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "verbose_log_destination",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "syslog_facility",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "structured",
+        "type": "StructuredLoggingConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "open_telemetry_tracing",
+        "type": "OpenTelemetryTracingConfiguration",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "metrics": [
+      {
+        "name": "carbon",
+        "type": "Vec\u003cCarbonConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "mmdb": [
+      {
+        "name": "name",
+        "type": "String"
+      },
+      {
+        "name": "file_name",
+        "type": "String"
+      },
+      {
+        "name": "mmap",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "mmdb_kv_store": [
+      {
+        "name": "name",
+        "type": "String"
+      },
+      {
+        "name": "mmdb",
+        "type": "String"
+      },
+      {
+        "name": "query_param",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "query_params",
+        "type": "Vec\u003cString\u003e",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "netmask_group": [
+      {
+        "name": "name",
+        "type": "String"
+      },
+      {
+        "name": "netmasks",
+        "type": "Vec\u003cString\u003e",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "open_telemetry_tracing": [
+      {
+        "name": "enabled",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "internal_tracing",
+        "type": "Vec\u003cInternalTracingConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "otlp_logger": [
+      {
+        "name": "name",
+        "type": "String"
+      },
+      {
+        "name": "address",
+        "type": "String"
+      },
+      {
+        "name": "interval",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "queue_size",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "batch_size",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "http_options",
+        "type": "HttpOutOptionsConfiguration",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "outgoing_auto_upgrade": [
+      {
+        "name": "enabled",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "interval",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "keep",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "pool",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "doh_key",
+        "type": "u8",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "use_lazy_health_check",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "outgoing_doh": [
+      {
+        "name": "path",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "add_x_forwarded_headers",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "outgoing_tcp": [
+      {
+        "name": "retries",
+        "type": "u16",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "connect_timeout",
+        "type": "u16",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "send_timeout",
+        "type": "u16",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "receive_timeout",
+        "type": "u16",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "fast_open",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "outgoing_tls": [
+      {
+        "name": "provider",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "subject_name",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "subject_address",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "validate_certificate",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "ca_store",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "ciphers",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "ciphers_tls_13",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "ecdhe_curves",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "key_log_file",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "release_buffers",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "enable_renegotiation",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "ktls",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "packet_cache": [
+      {
+        "name": "name",
+        "type": "String"
+      },
+      {
+        "name": "size",
+        "type": "u64"
+      },
+      {
+        "name": "deferrable_insert_lock",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "dont_age",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "keep_stale_data",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "shuffle",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "max_negative_ttl",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "max_ttl",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "min_ttl",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "shards",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "parse_ecs",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "stale_ttl",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "temporary_failure_ttl",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "truncated_ttl",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "cookie_hashing",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "maximum_entry_size",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "options_to_skip",
+        "type": "Vec\u003cString\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "payload_ranks",
+        "type": "Vec\u003cu16\u003e",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "pool": [
+      {
+        "name": "name",
+        "type": "String"
+      },
+      {
+        "name": "packet_cache",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "policy",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "use_ecs",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "use_zero_scope",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "proto_buf_meta": [
+      {
+        "name": "key",
+        "type": "String"
+      },
+      {
+        "name": "value",
+        "type": "String"
+      }
+    ],
+    "protobuf_logger": [
+      {
+        "name": "name",
+        "type": "String"
+      },
+      {
+        "name": "address",
+        "type": "String"
+      },
+      {
+        "name": "timeout",
+        "type": "u16",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "max_queued_entries",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "reconnect_wait_time",
+        "type": "u8",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "connection_count",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "stalled_write_timeout",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "proxy_protocol": [
+      {
+        "name": "acl",
+        "type": "Vec\u003cString\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "maximum_payload_size",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "apply_acl_to_proxied_clients",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "proxy_protocol_value": [
+      {
+        "name": "key",
+        "type": "u8"
+      },
+      {
+        "name": "value",
+        "type": "String"
+      }
+    ],
+    "query_count": [
+      {
+        "name": "enabled",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "filter_function_name",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "filter_function_code",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "filter_function_file",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "query_rule": [
+      {
+        "name": "name",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "uuid",
+        "type": "String"
+      },
+      {
+        "name": "selector",
+        "type": "Selector"
+      },
+      {
+        "name": "action",
+        "type": "Action"
+      }
+    ],
+    "remote_logging": [
+      {
+        "name": "protobuf_loggers",
+        "type": "Vec\u003cProtobufLoggerConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "dnstap_loggers",
+        "type": "Vec\u003cDnstapLoggerConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "otlp_loggers",
+        "type": "Vec\u003cOtlpLoggerConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "response_rule": [
+      {
+        "name": "name",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "uuid",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "selector",
+        "type": "Selector"
+      },
+      {
+        "name": "action",
+        "type": "ResponseAction"
+      }
+    ],
+    "ring_buffers": [
+      {
+        "name": "size",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "shards",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "lock_retries",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "record_queries",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "record_responses",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "sampling_rate",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "security_polling": [
+      {
+        "name": "polling_interval",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "suffix",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "snmp": [
+      {
+        "name": "enabled",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "traps_enabled",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "daemon_socket",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "structured_logging": [
+      {
+        "name": "enabled",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "level_prefix",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "time_format",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "backend",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "set_instance_from_server_id",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "tcp_tuning": [
+      {
+        "name": "worker_threads",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "receive_timeout",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "send_timeout",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "max_queries_per_connection",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "max_connection_duration",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "max_queued_connections",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "internal_pipe_buffer_size",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "outgoing_max_idle_time",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "outgoing_cleanup_interval",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "outgoing_max_idle_connection_per_backend",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "max_connections_per_client",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "fast_open_key",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "connections_overload_threshold",
+        "type": "u8",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "max_connection_rate_per_client",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "connection_rate_interval",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "max_tls_new_session_rate_per_client",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "max_tls_resumed_session_rate_per_client",
+        "type": "u64",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "max_read_ios_per_query",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "ban_duration_for_exceeding_max_read_ios_per_query",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "ban_duration_for_exceeding_tcp_tls_rate",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "connections_mask_v4",
+        "type": "u8",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "connections_mask_v6",
+        "type": "u8",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "connections_mask_v4_port",
+        "type": "u8",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "timed_ip_set": [
+      {
+        "name": "name",
+        "type": "String"
+      }
+    ],
+    "tls_engine": [
+      {
+        "name": "name",
+        "type": "String"
+      },
+      {
+        "name": "default_string",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "tls_tuning": [
+      {
+        "name": "outgoing_tickets_cache_cleanup_delay",
+        "type": "u16",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "outgoing_tickets_cache_validity",
+        "type": "u16",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "max_outgoing_tickets_per_backend",
+        "type": "u16",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "providers",
+        "type": "Vec\u003cString\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "engines",
+        "type": "Vec\u003cTlsEngineConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "tuning": [
+      {
+        "name": "doh",
+        "type": "DohTuningConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "tcp",
+        "type": "TcpTuningConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "tls",
+        "type": "TlsTuningConfiguration",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "udp",
+        "type": "UdpTuningConfiguration",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "udp_tuning": [
+      {
+        "name": "messages_per_round",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "send_buffer_size",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "receive_buffer_size",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "max_outstanding_per_backend",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "timeout",
+        "type": "u8",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "randomize_outgoing_sockets_to_backend",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "randomize_ids_to_backend",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "webserver": [
+      {
+        "name": "listen_addresses",
+        "type": "Vec\u003cString\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "password",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "api_key",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "acl",
+        "type": "Vec\u003cString\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "allow_cross_origin_requests",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "api_requires_authentication",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "stats_require_authentication",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "prometheus_add_instance",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "dashboard_requires_authentication",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "max_concurrent_connections",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "hash_plaintext_credentials",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "custom_headers",
+        "type": "Vec\u003cHttpCustomResponseHeaderConfiguration\u003e",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "api_configuration_directory",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "api_read_write",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "bind_fatal",
+        "type": "bool",
+        "has_default": true,
+        "optional": true
+      }
+    ],
+    "xsk": [
+      {
+        "name": "name",
+        "type": "String"
+      },
+      {
+        "name": "interface",
+        "type": "String"
+      },
+      {
+        "name": "queues",
+        "type": "u16"
+      },
+      {
+        "name": "frames",
+        "type": "u32",
+        "has_default": true,
+        "optional": true
+      },
+      {
+        "name": "map_path",
+        "type": "String",
+        "has_default": true,
+        "optional": true
+      }
+    ]
+  },
+  "known_lua_functions": {
+    "AllRule": true,
+    "AllowAction": true,
+    "AllowResponseAction": true,
+    "AndRule": true,
+    "ClearRecordTypesResponseAction": true,
+    "ContinueAction": true,
+    "DNSSECRule": true,
+    "DSTPortRule": true,
+    "DelayAction": true,
+    "DelayResponseAction": true,
+    "DnstapLogAction": true,
+    "DnstapLogResponseAction": true,
+    "DropAction": true,
+    "DropResponseAction": true,
+    "EDNSOptionRule": true,
+    "EDNSVersionRule": true,
+    "ERCodeAction": true,
+    "ERCodeRule": true,
+    "HTTPHeaderRule": true,
+    "HTTPPathRegexRule": true,
+    "HTTPPathRule": true,
+    "HTTPStatusAction": true,
+    "IncomingProtocolRule": true,
+    "KeyValueLookupKeyQName": true,
+    "KeyValueLookupKeySourceIP": true,
+    "KeyValueLookupKeySuffix": true,
+    "KeyValueLookupKeyTag": true,
+    "KeyValueStoreLookupAction": true,
+    "KeyValueStoreLookupRule": true,
+    "KeyValueStoreRangeLookupAction": true,
+    "KeyValueStoreRangeLookupRule": true,
+    "LimitTTLResponseAction": true,
+    "LogAction": true,
+    "LogResponseAction": true,
+    "LuaAction": true,
+    "LuaFFIAction": true,
+    "LuaFFIPerThreadAction": true,
+    "LuaFFIPerThreadResponseAction": true,
+    "LuaFFIPerThreadRule": true,
+    "LuaFFIResponseAction": true,
+    "LuaFFIRule": true,
+    "LuaResponseAction": true,
+    "LuaRule": true,
+    "MaxQPSIPRule": true,
+    "MaxQPSRule": true,
+    "NegativeAndSOAAction": true,
+    "NetmaskGroupRule": true,
+    "NoneAction": true,
+    "NotRule": true,
+    "OpcodeRule": true,
+    "OrRule": true,
+    "PayloadSizeRule": true,
+    "PoolAction": true,
+    "PoolAvailableRule": true,
+    "PoolOutstandingRule": true,
+    "ProbaRule": true,
+    "ProxyProtocolValueRule": true,
+    "QClassRule": true,
+    "QNameLabelsCountRule": true,
+    "QNameRule": true,
+    "QNameSetRule": true,
+    "QNameSuffixRule": true,
+    "QNameWireLengthRule": true,
+    "QPSAction": true,
+    "QPSPoolAction": true,
+    "QTypeRule": true,
+    "RCodeAction": true,
+    "RCodeRule": true,
+    "RDRule": true,
+    "RE2Rule": true,
+    "RecordsCountRule": true,
+    "RecordsTypeCountRule": true,
+    "RegexRule": true,
+    "RemoteLogAction": true,
+    "RemoteLogResponseAction": true,
+    "SNIRule": true,
+    "SNMPTrapAction": true,
+    "SNMPTrapResponseAction": true,
+    "SetAdditionalProxyProtocolValueAction": true,
+    "SetDisableECSAction": true,
+    "SetDisableValidationAction": true,
+    "SetECSAction": true,
+    "SetECSOverrideAction": true,
+    "SetECSPrefixLengthAction": true,
+    "SetEDNSOptionAction": true,
+    "SetEDNSOptionResponseAction": true,
+    "SetExtendedDNSErrorAction": true,
+    "SetExtendedDNSErrorResponseAction": true,
+    "SetMacAddrAction": true,
+    "SetMaxReturnedTTLAction": true,
+    "SetMaxReturnedTTLResponseAction": true,
+    "SetMaxTTLResponseAction": true,
+    "SetMinTTLResponseAction": true,
+    "SetNoRecurseAction": true,
+    "SetProxyProtocolValuesAction": true,
+    "SetReducedTTLResponseAction": true,
+    "SetSkipCacheAction": true,
+    "SetSkipCacheResponseAction": true,
+    "SetTagAction": true,
+    "SetTagResponseAction": true,
+    "SetTempFailureCacheTTLAction": true,
+    "SetTraceAction": true,
+    "SpoofAction": true,
+    "SpoofCNAMEAction": true,
+    "SpoofPacketAction": true,
+    "SpoofRawAction": true,
+    "SpoofSVCAction": true,
+    "SuffixMatchNodeRule": true,
+    "TCAction": true,
+    "TCPRule": true,
+    "TCResponseAction": true,
+    "TagRule": true,
+    "TeeAction": true,
+    "TimedIPSetRule": true,
+    "TrailingDataRule": true,
+    "UnsetTagAction": true,
+    "UnsetTagResponseAction": true,
+    "addACL": true,
+    "addBPFFilterDynBlocks": true,
+    "addCapabilitiesToRetain": true,
+    "addConsoleACL": true,
+    "addDNSCryptBind": true,
+    "addDOH3Local": true,
+    "addDOHLocal": true,
+    "addDOQLocal": true,
+    "addDynBlockSMT": true,
+    "addDynBlocks": true,
+    "addDynamicBlock": true,
+    "addExitCallback": true,
+    "addLocal": true,
+    "addMaintenanceCallback": true,
+    "addServerStateChangeCallback": true,
+    "addTLSLocal": true,
+    "benchRule": true,
+    "carbonServer": true,
+    "clear": true,
+    "clearConsoleHistory": true,
+    "clearDynBlocks": true,
+    "clearQueryCounters": true,
+    "controlSocket": true,
+    "decMetric": true,
+    "declareMetric": true,
+    "delta": true,
+    "dumpStats": true,
+    "dynBlockRulesGroup": true,
+    "enableLuaConfiguration": true,
+    "errlog": true,
+    "exceedNXDOMAINs": true,
+    "exceedQRate": true,
+    "exceedQTypeRate": true,
+    "exceedRespByterate": true,
+    "exceedServFails": true,
+    "fixupCase": true,
+    "generateDNSCryptCertificate": true,
+    "generateDNSCryptProviderKeys": true,
+    "generateOCSPResponse": true,
+    "get": true,
+    "getAddressInfo": true,
+    "getAsynchronousObject": true,
+    "getBind": true,
+    "getBindCount": true,
+    "getCurrentTime": true,
+    "getDNSCryptBind": true,
+    "getDNSCryptBindCount": true,
+    "getDOH3Frontend": true,
+    "getDOH3FrontendCount": true,
+    "getDOHFrontend": true,
+    "getDOHFrontendCount": true,
+    "getDOQFrontend": true,
+    "getDOQFrontendCount": true,
+    "getDynamicBlocks": true,
+    "getDynamicBlocksSMT": true,
+    "getListOfAddressesOfNetworkInterface": true,
+    "getListOfNetworkInterfaces": true,
+    "getListOfRangesOfNetworkInterface": true,
+    "getMACAddress": true,
+    "getMetric": true,
+    "getObjectFromYAMLConfiguration": true,
+    "getOutgoingTLSSessionCacheSize": true,
+    "getPool": true,
+    "getPoolNames": true,
+    "getPoolServers": true,
+    "getQueryCounters": true,
+    "getResolvers": true,
+    "getRespRing": true,
+    "getResponseRing": true,
+    "getRingBuffersSamplingRate": true,
+    "getRingEntries": true,
+    "getServer": true,
+    "getServerID": true,
+    "getServers": true,
+    "getSlowResponses": true,
+    "getTLSFrontend": true,
+    "getTLSFrontendCount": true,
+    "getTop": true,
+    "getTopBandwidth": true,
+    "getTopQueries": true,
+    "getTopResponses": true,
+    "getVerbose": true,
+    "grepq": true,
+    "hashPassword": true,
+    "help": true,
+    "inClientStartup": true,
+    "inConfigCheck": true,
+    "incMetric": true,
+    "includeDirectory": true,
+    "infolog": true,
+    "loadTLSEngine": true,
+    "loadTLSProvider": true,
+    "loadTicketsKey": true,
+    "makeIPCipherKey": true,
+    "makeKey": true,
+    "makeRule": true,
+    "mv": true,
+    "newBPFFilter": true,
+    "newCA": true,
+    "newCAFromRaw": true,
+    "newCDBKVStore": true,
+    "newDNSName": true,
+    "newDNSNameFromRaw": true,
+    "newDNSNameSet": true,
+    "newDNSPacketOverlay": true,
+    "newDOHResponseMapEntry": true,
+    "newDynBPFFilter": true,
+    "newFrameStreamTcpLogger": true,
+    "newFrameStreamUnixLogger": true,
+    "newLMDBKVStore": true,
+    "newMMDBKVStore": true,
+    "newNMG": true,
+    "newNetmask": true,
+    "newNetworkEndpoint": true,
+    "newNetworkListener": true,
+    "newOtlpLogger": true,
+    "newPacketCache": true,
+    "newQPSLimiter": true,
+    "newRemoteLogger": true,
+    "newRuleAction": true,
+    "newSVCRecordParameters": true,
+    "newServer": true,
+    "newServerPolicy": true,
+    "newSuffixMatchNode": true,
+    "newTLSCertificate": true,
+    "newThread": true,
+    "newXsk": true,
+    "openMMDB": true,
+    "parseAAAARecord": true,
+    "parseARecord": true,
+    "parseAddressRecord": true,
+    "parseCNAMERecord": true,
+    "printDNSCryptProviderFingerprint": true,
+    "refreshRuntimeConfiguration": true,
+    "registerDynBPFFilter": true,
+    "registerWebHandler": true,
+    "reloadAllCertificates": true,
+    "requestDoHStatesDump": true,
+    "requestTCPStatesDump": true,
+    "rm": true,
+    "rmACL": true,
+    "rmServer": true,
+    "sendCustomTrap": true,
+    "sendOpenTelemetryTrace": true,
+    "set": true,
+    "setACL": true,
+    "setACLFromFile": true,
+    "setAPIWritable": true,
+    "setAddEDNSToSelfGeneratedResponses": true,
+    "setAllowEmptyResponse": true,
+    "setBanDurationForExceedingMaxReadIOsPerQuery": true,
+    "setBanDurationForExceedingTCPTLSRate": true,
+    "setCacheCleaningDelay": true,
+    "setCacheCleaningPercentage": true,
+    "setConsistentHashingBalancingFactor": true,
+    "setConsoleACL": true,
+    "setConsoleBindFatal": true,
+    "setConsoleConnectionsLogging": true,
+    "setConsoleMaximumConcurrentConnections": true,
+    "setConsoleOutputMaxMsgSize": true,
+    "setDefaultBPFFilter": true,
+    "setDoHDownstreamCleanupInterval": true,
+    "setDoHDownstreamMaxIdleTime": true,
+    "setDropEmptyQueries": true,
+    "setDynBlocksAction": true,
+    "setDynBlocksPurgeInterval": true,
+    "setECSOverride": true,
+    "setECSSourcePrefixV4": true,
+    "setECSSourcePrefixV6": true,
+    "setInternalOpenTelemetryTracing": true,
+    "setKey": true,
+    "setLocal": true,
+    "setMaxCachedTCPConnectionsPerDownstream": true,
+    "setMaxIdleDoHConnectionsPerDownstream": true,
+    "setMaxTCPClientThreads": true,
+    "setMaxTCPConnectionDuration": true,
+    "setMaxTCPConnectionRatePerClient": true,
+    "setMaxTCPConnectionsPerClient": true,
+    "setMaxTCPQueriesPerConnection": true,
+    "setMaxTCPQueuedConnections": true,
+    "setMaxTCPReadIOsPerQuery": true,
+    "setMaxTLSNewSessionRatePerClient": true,
+    "setMaxTLSResumedSessionRatePerClient": true,
+    "setMaxUDPOutstanding": true,
+    "setMetric": true,
+    "setOpenTelemetryInternalTrace": true,
+    "setOpenTelemetryTracing": true,
+    "setOutgoingDoHWorkerThreads": true,
+    "setOutgoingTLSSessionsCacheCleanupDelay": true,
+    "setOutgoingTLSSessionsCacheMaxTicketValidity": true,
+    "setOutgoingTLSSessionsCacheMaxTicketsPerBackend": true,
+    "setPayloadSizeOnSelfGeneratedAnswers": true,
+    "setPoolServerPolicy": true,
+    "setPoolServerPolicyLua": true,
+    "setPoolServerPolicyLuaFFI": true,
+    "setPoolServerPolicyLuaFFIPerThread": true,
+    "setProxyProtocolACL": true,
+    "setProxyProtocolApplyACLToProxiedClients": true,
+    "setProxyProtocolMaximumPayloadSize": true,
+    "setQueryCountFilter": true,
+    "setRandomizedIdsOverUDP": true,
+    "setRandomizedOutgoingSockets": true,
+    "setRingBuffersOptions": true,
+    "setRingBuffersSize": true,
+    "setRoundRobinFailOnNoServer": true,
+    "setSecurityPollInterval": true,
+    "setSecurityPollSuffix": true,
+    "setServFailWhenNoServer": true,
+    "setServerID": true,
+    "setServerPolicy": true,
+    "setServerPolicyLua": true,
+    "setServerPolicyLuaFFI": true,
+    "setServerPolicyLuaFFIPerThread": true,
+    "setStaleCacheEntriesTTL": true,
+    "setStructuredLogging": true,
+    "setSyslogFacility": true,
+    "setTCPConnectionRateInterval": true,
+    "setTCPConnectionsMaskV4": true,
+    "setTCPConnectionsMaskV4Port": true,
+    "setTCPConnectionsMaskV6": true,
+    "setTCPConnectionsOverloadThreshold": true,
+    "setTCPDownstreamCleanupInterval": true,
+    "setTCPDownstreamMaxIdleTime": true,
+    "setTCPFastOpenKey": true,
+    "setTCPInternalPipeBufferSize": true,
+    "setTCPRecvTimeout": true,
+    "setTCPSendTimeout": true,
+    "setTicketsKeyAddedHook": true,
+    "setUDPMultipleMessagesVectorSize": true,
+    "setUDPSocketBufferSizes": true,
+    "setUDPTimeout": true,
+    "setVerbose": true,
+    "setVerboseHealthChecks": true,
+    "setVerboseLogDestination": true,
+    "setWHashedPerturbation": true,
+    "setWebserverBindFatal": true,
+    "setWebserverConfig": true,
+    "setWeightedBalancingFactor": true,
+    "show": true,
+    "showACL": true,
+    "showBinds": true,
+    "showConsoleACL": true,
+    "showDNSCryptBinds": true,
+    "showDOH3Frontends": true,
+    "showDOHFrontends": true,
+    "showDOHResponseCodes": true,
+    "showDOQFrontends": true,
+    "showDynBlocks": true,
+    "showPoolServerPolicy": true,
+    "showPools": true,
+    "showResponseLatency": true,
+    "showSecurityStatus": true,
+    "showServerPolicy": true,
+    "showServers": true,
+    "showTCPStats": true,
+    "showTLSErrorCounters": true,
+    "showTLSFrontends": true,
+    "showVersion": true,
+    "showWebserverConfig": true,
+    "shutdown": true,
+    "snmpAgent": true,
+    "statNodeRespRing": true,
+    "submitToMainThread": true,
+    "testCrypto": true,
+    "top": true,
+    "topClients": true,
+    "truncateTC": true,
+    "unregisterDynBPFFilter": true,
+    "vinfolog": true,
+    "warnlog": true,
+    "webserver": true
+  }
+}

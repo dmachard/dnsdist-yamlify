@@ -1,0 +1,74 @@
+package yamlify
+
+import (
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/yuin/gopher-lua/ast"
+	"github.com/yuin/gopher-lua/parse"
+)
+
+func parseFirstStmt(t *testing.T, src string) ast.Stmt {
+	t.Helper()
+	stmts, err := parse.Parse(strings.NewReader(src), "test.lua")
+	if err != nil || len(stmts) == 0 {
+		t.Fatalf("parse %q: err=%v len=%d", src, err, len(stmts))
+	}
+	return stmts[0]
+}
+
+func TestLuaCallInfo(t *testing.T) {
+	cases := []struct {
+		src      string
+		wantName string
+		wantRecv string
+		wantMeth bool
+	}{
+		{`setLocal("0.0.0.0:53")`, "setLocal", "", false},
+		{`nmg:addMask("10.0.0.0/8")`, "addMask", "nmg", true},
+		{`io.popen("id")`, "io.popen", "io", false},
+	}
+	for _, tc := range cases {
+		stmt := parseFirstStmt(t, tc.src).(*ast.FuncCallStmt)
+		name, recv, isMeth := callInfo(stmt.Expr.(*ast.FuncCallExpr))
+		if name != tc.wantName || recv != tc.wantRecv || isMeth != tc.wantMeth {
+			t.Errorf("%s: got (%q,%q,%v), want (%q,%q,%v)", tc.src, name, recv, isMeth, tc.wantName, tc.wantRecv, tc.wantMeth)
+		}
+	}
+}
+
+func TestLuaEvalLiteralAndMap(t *testing.T) {
+	env := map[string]any{"host": "127.0.0.1"}
+
+	assign := parseFirstStmt(t, `x = host .. ":53"`).(*ast.AssignStmt)
+	v, ok := evalLiteral(assign.Rhs[0], env)
+	if !ok || v != "127.0.0.1:53" {
+		t.Fatalf("concat: got (%v,%v), want (127.0.0.1:53,true)", v, ok)
+	}
+
+	assignArr := parseFirstStmt(t, `x = { "a", "b", -3, true }`).(*ast.AssignStmt)
+	v, ok = evalLiteral(assignArr.Rhs[0], env)
+	if !ok || !reflect.DeepEqual(v, []any{"a", "b", -3, true}) {
+		t.Fatalf("array: got (%#v,%v)", v, ok)
+	}
+
+	assignMap := parseFirstStmt(t, `x = { address = host, port = 53 }`).(*ast.AssignStmt)
+	m, ok := evalMap(assignMap.Rhs[0], env)
+	if !ok || m["address"] != "127.0.0.1" || m["port"] != 53 {
+		t.Fatalf("map: got (%#v,%v)", m, ok)
+	}
+}
+
+func TestLuaIsDynamic(t *testing.T) {
+	for _, fn := range []string{"io.popen", "os.getenv", "require", "dofile"} {
+		if !isDynamic(fn) {
+			t.Errorf("expected %q to be dynamic", fn)
+		}
+	}
+	for _, fn := range []string{"setLocal", "newServer", "addAction"} {
+		if isDynamic(fn) {
+			t.Errorf("expected %q not to be dynamic", fn)
+		}
+	}
+}

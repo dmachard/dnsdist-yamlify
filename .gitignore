@@ -1,0 +1,7 @@
+/dnsdist-yamlify
+web/dnsdist-yamlify.wasm
+web/wasm_exec.js
+*.out
+coverage.txt
+.github/context-mode/
+dist/
