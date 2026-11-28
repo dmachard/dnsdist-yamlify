@@ -53,10 +53,42 @@ func TestLuaEvalLiteralAndMap(t *testing.T) {
 		t.Fatalf("array: got (%#v,%v)", v, ok)
 	}
 
+	for _, tc := range []struct {
+		src  string
+		want int
+	}{
+		{`x = 075`, 75},
+		{`x = 0x2A`, 42},
+	} {
+		assignNumber := parseFirstStmt(t, tc.src).(*ast.AssignStmt)
+		v, ok = evalLiteral(assignNumber.Rhs[0], env)
+		if !ok || v != tc.want {
+			t.Errorf("number %q: got (%v,%v), want (%d,true)", tc.src, v, ok, tc.want)
+		}
+	}
+
 	assignMap := parseFirstStmt(t, `x = { address = host, port = 53 }`).(*ast.AssignStmt)
 	m, ok := evalMap(assignMap.Rhs[0], env)
 	if !ok || m["address"] != "127.0.0.1" || m["port"] != 53 {
 		t.Fatalf("map: got (%#v,%v)", m, ok)
+	}
+
+	// Leading-zero decimals must not be parsed as octal; 0x remains hexadecimal.
+	for _, tc := range []struct {
+		src  string
+		want any
+	}{
+		{"x = 075", 75},
+		{"x = -075", -75},
+		{"x = 0x10", 16},
+		{"x = -0X10", -16},
+		{"x = 1.5", 1.5},
+	} {
+		a := parseFirstStmt(t, tc.src).(*ast.AssignStmt)
+		got, ok := evalLiteral(a.Rhs[0], env)
+		if !ok || got != tc.want {
+			t.Errorf("%s: got (%#v,%v), want (%#v,true)", tc.src, got, ok, tc.want)
+		}
 	}
 }
 

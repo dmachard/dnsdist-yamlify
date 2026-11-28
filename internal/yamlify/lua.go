@@ -62,7 +62,11 @@ func evalLiteral(expr ast.Expr, env map[string]any) (any, bool) {
 	case *ast.NilExpr:
 		return nil, true
 	case *ast.NumberExpr:
-		if i, err := strconv.ParseInt(e.Value, 0, 64); err == nil {
+		base := 10
+		if strings.HasPrefix(strings.ToLower(e.Value), "0x") {
+			base = 0
+		}
+		if i, err := strconv.ParseInt(e.Value, base, 64); err == nil {
 			return int(i), true
 		}
 		if f, err := strconv.ParseFloat(e.Value, 64); err == nil {
