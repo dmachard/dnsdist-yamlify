@@ -50,7 +50,7 @@ func TestRulesDynamicSuffixMatchNodeStaysInLua(t *testing.T) {
 setLocal("0.0.0.0:53")
 newServer({ address = "1.1.1.1:53", pool = "default" })
 local blackholeDomains = newSuffixMatchNode()
-blackholeDomains:add(newDNSName("ads.example.com."))
+blackholeDomains:add(os.getenv("BLACKHOLE_DOMAIN"))
 addAction(QNameSuffixRule(blackholeDomains, true), SpoofAction({"127.0.0.1", "::1"}, {ttl=3600}))
 addAction(AllRule(), PoolAction("default"))
 `
@@ -66,5 +66,36 @@ addAction(AllRule(), PoolAction("default"))
 	}
 	if ok, msg := ValidateWithDnsdistPair(t, res.YAML, res.RemainingLua); !ok {
 		t.Fatalf("dnsdist rejected hybrid blackholeDomains pair: %s\n--- YAML ---\n%s\n--- LUA ---\n%s", msg, res.YAML, res.RemainingLua)
+	}
+}
+
+func TestRulesStaticSuffixMatchNodeToQNameSuffix(t *testing.T) {
+	schema, err := LoadSchema()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	src := `
+setLocal("0.0.0.0:53")
+newServer({ address = "1.1.1.1:53", pool = "default" })
+local blackholeDomains = makeSuffixMatchNode()
+blackholeDomains:add("ads.example.com.")
+blackholeDomains:add(newDNSName("tracker.example.com."))
+addAction(SuffixMatchNodeRule(blackholeDomains, true), SpoofAction({"127.0.0.1", "::1"}, {ttl=3600}))
+`
+	res, err := ConvertString(src, "static_smn.lua", schema)
+	if err != nil {
+		t.Fatalf("ConvertString: %v", err)
+	}
+	if res.Report.Status != StatusPass || res.Report.CompatibilityPct != 100 {
+		t.Fatalf("expected PASS 100%%, got %+v\n%s", res.Report, res.Report.FormatText())
+	}
+	for _, want := range []string{"type: QNameSuffix", "ads.example.com.", "tracker.example.com.", "quiet: true"} {
+		if !strings.Contains(res.YAML, want) {
+			t.Fatalf("missing %q in YAML:\n%s", want, res.YAML)
+		}
+	}
+	if ok, msg := ValidateWithDnsdist(t, res.YAML); !ok {
+		t.Fatalf("dnsdist rejected static SuffixMatchNode YAML: %s\n%s", msg, res.YAML)
 	}
 }

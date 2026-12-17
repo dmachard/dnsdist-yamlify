@@ -293,6 +293,58 @@ addAction(MaxQPSIPRule(50), DropAction())
 	}
 }
 
+func TestDynBlockRulesGroupAndBPFFilter(t *testing.T) {
+	schema, err := LoadSchema()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	src := `
+local dbr = dynBlockRulesGroup()
+dbr:setMasks(24, 64, 0)
+dbr:excludeRange({"127.0.0.0/8", "::1/128"})
+dbr:excludeDomain({"internal.example."})
+dbr:setQueryRate(30, 10, "Exceeded query rate", 60)
+dbr:setRCodeRate(DNSRCode.SERVFAIL, 20, 10, "Exceeded ServFail rate", 60, DNSAction.Refused)
+dbr:setQTypeRate(DNSQType.ANY, 5, 10, "Exceeded ANY rate", 60, DNSAction.Drop)
+dbr:setResponseByteRate(10000, 10, "Exceeded resp byte rate", 60)
+dbr:setAllowedRCodesRatio({DNSRCode.NOERROR, DNSRCode.NXDOMAIN}, 0.25, 10, "Too many non-allowed RCodes", 60, 100)
+
+local bpf = newBPFFilter({ ipv4MaxItems = 1024, ipv6MaxItems = 1024, qnamesMaxItems = 512, external = false })
+setDefaultBPFFilter(bpf)
+`
+	res, err := ConvertString(src, "dbr_bpf.lua", schema)
+	if err != nil {
+		t.Fatalf("ConvertString: %v", err)
+	}
+	if res.Report.Status != StatusPass || res.Report.CompatibilityPct != 100 {
+		t.Fatalf("expected PASS 100%%, got %+v\n%s", res.Report, res.Report.FormatText())
+	}
+	for _, want := range []string{
+		"dynamic_rules:",
+		"type: query-rate",
+		"type: rcode-rate",
+		"rcode: SERVFAIL",
+		"type: qtype-rate",
+		"qtype: ANY",
+		"type: response-byte-rate",
+		"type: allowed-rcodes-ratio",
+		"- NOERROR",
+		"- NXDOMAIN",
+		"ebpf:",
+		"max_entries: 1024",
+		"max_entries: 512",
+		"external: false",
+	} {
+		if !strings.Contains(res.YAML, want) {
+			t.Fatalf("missing %q in YAML:\n%s", want, res.YAML)
+		}
+	}
+	if ok, msg := ValidateWithDnsdist(t, res.YAML); !ok {
+		t.Fatalf("dnsdist rejected dynBlock/eBPF YAML: %s\n%s", msg, res.YAML)
+	}
+}
+
 func ValidateWithDnsdist(t *testing.T, yamlContent string) (bool, string) {
 	t.Helper()
 	return ValidateWithDnsdistPair(t, yamlContent, "")

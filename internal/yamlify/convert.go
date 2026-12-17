@@ -140,6 +140,7 @@ func ConvertString(src, name string, schema *Schema) (*Result, error) {
 	c := &converter{
 		schema: schema, doc: map[string]any{}, env: map[string]any{},
 		objects: map[string]string{}, nmgs: map[string]map[string]any{},
+		dbrgs: map[string]map[string]any{}, smns: map[string]*smnState{}, bpfs: map[string]map[string]any{},
 		pools: map[string]map[string]any{}, keys: map[string]bool{},
 		lines: strings.Split(src, "\n"), funcs: map[string]string{}, usedFuncs: map[string]bool{},
 		secComments: map[string]string{}, itemComments: map[string]map[int]string{},
@@ -346,12 +347,21 @@ func applyYAMLComments(root *yaml.Node, secComments map[string]string, itemComme
 	}
 }
 
+// smnState tracks a SuffixMatchNode variable's suffixes and whether all additions are static.
+type smnState struct {
+	suffixes []any
+	static   bool
+}
+
 // converter holds mutable state while walking top-level Lua statements.
 type converter struct {
 	schema       *Schema
 	doc, env     map[string]any
 	objects      map[string]string
 	nmgs, pools  map[string]map[string]any
+	dbrgs        map[string]map[string]any
+	smns         map[string]*smnState
+	bpfs         map[string]map[string]any
 	keys         map[string]bool
 	lines        []string
 	funcs        map[string]string
@@ -467,6 +477,18 @@ func (c *converter) handleAssign(line int, kind string, lhs, rhs []ast.Expr) Sta
 		c.nmgs[name] = e
 	case "TimedIPSetRule":
 		appendList(c.doc, "timed_ip_sets", map[string]any{"name": name})
+	case "dynBlockRulesGroup":
+		e := map[string]any{"name": name, "rules": []any{}}
+		appendList(c.doc, "dynamic_rules", e)
+		c.dbrgs[name] = e
+	case "newSuffixMatchNode", "makeSuffixMatchNode":
+		c.smns[name] = &smnState{static: true}
+	case "newBPFFilter":
+		e, ok := c.convertBPFFilter(call)
+		if !ok {
+			return StatementResult{line, kind, fn, LevelPartial, fn + "() has dynamic arguments"}
+		}
+		c.bpfs[name] = e
 	default:
 		return StatementResult{line, kind, fn, LevelUnsupported, fmt.Sprintf("Unsupported assignment from %s()", fn)}
 	}
@@ -486,6 +508,17 @@ func (c *converter) handleCall(line int, call *ast.FuncCallExpr) StatementResult
 				appendList(c.nmgs[recv], "netmasks", m)
 			}
 			return StatementResult{line, "FuncCall", recv + ":" + fn, LevelSupported, ""}
+		}
+		if c.objects[recv] == "dynBlockRulesGroup" {
+			if lvl, reason := c.convertDBRGMethod(recv, fn, call); lvl != LevelUnsupported {
+				return StatementResult{line, "FuncCall", recv + ":" + fn, lvl, reason}
+			}
+		}
+		if (c.objects[recv] == "newSuffixMatchNode" || c.objects[recv] == "makeSuffixMatchNode") && fn == "add" && len(call.Args) >= 1 {
+			if c.addSuffixMatchNode(recv, call.Args[0]) {
+				return StatementResult{line, "FuncCall", recv + ":" + fn, LevelSupported, ""}
+			}
+			return StatementResult{line, "FuncCall", recv + ":" + fn, LevelPartial, recv + ":add() has dynamic argument"}
 		}
 		if rc, ok := call.Receiver.(*ast.FuncCallExpr); ok {
 			if rn, _, _ := callInfo(rc); rn == "getPool" && fn == "setCache" && len(rc.Args) >= 1 && len(call.Args) >= 1 {
@@ -592,6 +625,16 @@ func (c *converter) handleCall(line int, call *ast.FuncCallExpr) StatementResult
 				}
 			}
 		}
+	case "setDefaultBPFFilter":
+		if len(call.Args) != 1 {
+			return StatementResult{line, "FuncCall", fn, LevelPartial, "setDefaultBPFFilter() requires 1 argument"}
+		}
+		bpfName := exprName(call.Args[0])
+		bpfCfg, ok := c.bpfs[bpfName]
+		if !ok {
+			return StatementResult{line, "FuncCall", fn, LevelPartial, "setDefaultBPFFilter() references dynamic BPFFilter"}
+		}
+		c.doc["ebpf"] = bpfCfg
 	default:
 		if ms, ok := c.schema.SettingsByLua[fn]; ok && len(ms) > 0 {
 			if !c.convertSetting(ms, call) {
@@ -821,4 +864,237 @@ func coerceType(t string, v any) any {
 		}
 	}
 	return v
+}
+
+type dbrRuleSpec struct {
+	yamlType string
+	fields   []string
+	optStart int
+	warnKey  string
+}
+
+var dbrRuleSpecs = map[string]dbrRuleSpec{
+	"setQueryRate":          {"query-rate", []string{"rate", "seconds", "comment", "action_duration"}, 4, "warning_rate"},
+	"setResponseByteRate":   {"response-byte-rate", []string{"rate", "seconds", "comment", "action_duration"}, 4, "warning_rate"},
+	"setRCodeRate":          {"rcode-rate", []string{"rcode", "rate", "seconds", "comment", "action_duration"}, 5, "warning_rate"},
+	"setQTypeRate":          {"qtype-rate", []string{"qtype", "rate", "seconds", "comment", "action_duration"}, 5, "warning_rate"},
+	"setRCodeRatio":         {"rcode-ratio", []string{"rcode", "ratio", "seconds", "comment", "action_duration", "minimum_number_of_responses"}, 6, "warning_ratio"},
+	"setAllowedRCodesRatio": {"allowed-rcodes-ratio", []string{"allowed_rcodes", "ratio", "seconds", "comment", "action_duration", "minimum_number_of_responses"}, 6, "warning_ratio"},
+	"setCacheMissRatio":     {"cache-miss-ratio", []string{"ratio", "seconds", "comment", "action_duration", "minimum_number_of_responses"}, 5, "warning_ratio"},
+}
+
+func (c *converter) isUnresolvedIdent(expr ast.Expr) bool {
+	ident, ok := expr.(*ast.IdentExpr)
+	if !ok {
+		return false
+	}
+	_, inEnv := c.env[ident.Value]
+	return !inEnv
+}
+
+func (c *converter) evalArgSlice(expr ast.Expr) ([]any, bool) {
+	if tbl, ok := expr.(*ast.TableExpr); ok {
+		out := make([]any, 0, len(tbl.Fields))
+		for _, f := range tbl.Fields {
+			if f.Key != nil || c.isUnresolvedIdent(f.Value) {
+				return nil, false
+			}
+			v := c.evalArg(f.Value)
+			if v == nil {
+				return nil, false
+			}
+			out = append(out, v)
+		}
+		return out, true
+	}
+	if c.isUnresolvedIdent(expr) {
+		return nil, false
+	}
+	v := c.evalArg(expr)
+	if v == nil {
+		return nil, false
+	}
+	return toSlice(v), true
+}
+
+func (c *converter) convertDBRGMethod(recv, fn string, call *ast.FuncCallExpr) (Level, string) {
+	group := c.dbrgs[recv]
+	switch fn {
+	case "setMasks":
+		c.setPosArgs(call.Args, group, "mask_ipv4", "mask_ipv6", "mask_port")
+		return LevelSupported, ""
+	case "excludeRange", "includeRange", "excludeDomain":
+		if len(call.Args) < 1 {
+			return LevelPartial, recv + ":" + fn + "() missing argument"
+		}
+		vals, ok := c.evalArgSlice(call.Args[0])
+		if !ok {
+			return LevelPartial, recv + ":" + fn + "() has dynamic argument"
+		}
+		field := map[string]string{
+			"excludeRange":  "exclude_ranges",
+			"includeRange":  "include_ranges",
+			"excludeDomain": "exclude_domains",
+		}[fn]
+		for _, v := range vals {
+			appendList(group, field, v)
+		}
+		return LevelSupported, ""
+	}
+
+	spec, ok := dbrRuleSpecs[fn]
+	if !ok {
+		return LevelUnsupported, ""
+	}
+	if len(call.Args) < len(spec.fields) {
+		return LevelPartial, recv + ":" + fn + "() missing required arguments"
+	}
+	rule := map[string]any{"type": spec.yamlType}
+	for i, field := range spec.fields {
+		arg := call.Args[i]
+		if field == "allowed_rcodes" {
+			vals, ok := c.evalArgSlice(arg)
+			if !ok {
+				return LevelPartial, recv + ":" + fn + "() has dynamic argument"
+			}
+			rule[field] = vals
+			continue
+		}
+		if c.isUnresolvedIdent(arg) {
+			return LevelPartial, recv + ":" + fn + "() has dynamic argument"
+		}
+		v := c.evalArg(arg)
+		if v == nil {
+			return LevelPartial, recv + ":" + fn + "() has dynamic argument"
+		}
+		if field == "rcode" || field == "qtype" {
+			v = fmt.Sprintf("%v", v)
+		}
+		rule[field] = v
+	}
+
+	optIdx := 0
+	for _, arg := range call.Args[spec.optStart:] {
+		if _, isTbl := arg.(*ast.TableExpr); isTbl {
+			c.mergeOpts("dynamic_rule", arg, rule)
+			continue
+		}
+		if isNilExpr(arg) {
+			optIdx++
+			continue
+		}
+		if c.isUnresolvedIdent(arg) {
+			return LevelPartial, recv + ":" + fn + "() has dynamic argument"
+		}
+		v := c.evalArg(arg)
+		if v == nil {
+			return LevelPartial, recv + ":" + fn + "() has dynamic argument"
+		}
+		switch optIdx {
+		case 0:
+			rule["action"] = fmt.Sprintf("%v", v)
+		case 1:
+			rule[spec.warnKey] = v
+		case 2:
+			if spec.yamlType == "cache-miss-ratio" {
+				rule["minimum_global_cache_hit_ratio"] = v
+			}
+		}
+		optIdx++
+	}
+	appendList(group, "rules", rule)
+	return LevelSupported, ""
+}
+
+func (c *converter) evalSuffixArg(expr ast.Expr) ([]any, bool) {
+	if v, ok := evalLiteral(expr, c.env); ok {
+		if s := toSlice(v); len(s) > 0 {
+			return s, true
+		}
+	}
+	if fc, ok := expr.(*ast.FuncCallExpr); ok {
+		if fn, _, _ := callInfo(fc); fn == "newDNSName" && len(fc.Args) == 1 {
+			if v, ok := evalLiteral(fc.Args[0], c.env); ok {
+				if s, ok := v.(string); ok {
+					return []any{s}, true
+				}
+			}
+		}
+	}
+	if tbl, ok := expr.(*ast.TableExpr); ok {
+		var out []any
+		for _, f := range tbl.Fields {
+			if f.Key != nil {
+				return nil, false
+			}
+			vals, ok := c.evalSuffixArg(f.Value)
+			if !ok {
+				return nil, false
+			}
+			out = append(out, vals...)
+		}
+		return out, true
+	}
+	return nil, false
+}
+
+func (c *converter) addSuffixMatchNode(recv string, arg ast.Expr) bool {
+	smn := c.smns[recv]
+	vals, ok := c.evalSuffixArg(arg)
+	if !ok {
+		smn.static = false
+		return false
+	}
+	smn.suffixes = append(smn.suffixes, vals...)
+	return true
+}
+
+var bpfMapFields = map[string]struct{ section, field string }{
+	"ipv4MaxItems":     {"ipv4", "max_entries"},
+	"ipv4PinnedPath":   {"ipv4", "pinned_path"},
+	"ipv6MaxItems":     {"ipv6", "max_entries"},
+	"ipv6PinnedPath":   {"ipv6", "pinned_path"},
+	"cidr4MaxItems":    {"cidr_ipv4", "max_entries"},
+	"cidr4PinnedPath":  {"cidr_ipv4", "pinned_path"},
+	"cidr6MaxItems":    {"cidr_ipv6", "max_entries"},
+	"cidr6PinnedPath":  {"cidr_ipv6", "pinned_path"},
+	"qnamesMaxItems":   {"qnames", "max_entries"},
+	"qnamesPinnedPath": {"qnames", "pinned_path"},
+}
+
+func (c *converter) convertBPFFilter(call *ast.FuncCallExpr) (map[string]any, bool) {
+	out := map[string]any{}
+	if len(call.Args) == 0 {
+		return out, true
+	}
+	if len(call.Args) == 1 {
+		if _, isTbl := call.Args[0].(*ast.TableExpr); isTbl {
+			m, ok := evalMap(call.Args[0], c.env)
+			if !ok {
+				return nil, false
+			}
+			for k, v := range m {
+				if k == "external" {
+					out["external"] = v
+					continue
+				}
+				if spec, ok := bpfMapFields[k]; ok {
+					ensureMap(out, spec.section)[spec.field] = v
+				}
+			}
+			return out, true
+		}
+	}
+	posSecs := []string{"ipv4", "ipv6", "qnames"}
+	for i, sec := range posSecs {
+		if i >= len(call.Args) {
+			break
+		}
+		v, ok := evalLiteral(call.Args[i], c.env)
+		if !ok {
+			return nil, false
+		}
+		ensureMap(out, sec)["max_entries"] = v
+	}
+	return out, true
 }

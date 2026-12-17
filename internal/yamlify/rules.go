@@ -114,6 +114,26 @@ func (c *converter) convertSelector(expr ast.Expr) (map[string]any, Level, strin
 			return nil, LevelPartial, "KeyValueStoreLookupRule() references dynamic KVS"
 		}
 		return map[string]any{"type": "KeyValueStoreLookup", "kvs_name": kvsName, "lookup_key_name": c.convertLookupKey(call.Args[1])}, LevelSupported, ""
+	case "SuffixMatchNodeRule", "QNameSuffixRule":
+		if len(call.Args) >= 1 {
+			if ident, isIdent := call.Args[0].(*ast.IdentExpr); isIdent {
+				if smn, ok := c.smns[ident.Value]; ok && smn.static {
+					out := map[string]any{"type": "QNameSuffix", "suffixes": smn.suffixes}
+					if len(call.Args) >= 2 {
+						if q, ok := evalLiteral(call.Args[1], c.env); ok {
+							if qb, ok := q.(bool); ok {
+								out["quiet"] = qb
+							}
+						}
+					}
+					return out, LevelSupported, ""
+				}
+				if _, inEnv := c.env[ident.Value]; !inEnv {
+					return nil, LevelPartial, fmt.Sprintf("%s() references dynamic Lua variable %q", fn, ident.Value)
+				}
+			}
+		}
+		fn = "QNameSuffixRule"
 	}
 	def, ok := c.schema.SelectorsByLua[fn]
 	if !ok {
