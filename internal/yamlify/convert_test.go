@@ -345,6 +345,43 @@ setDefaultBPFFilter(bpf)
 	}
 }
 
+func TestSpoofSVCAndNewSVCRecordParameters(t *testing.T) {
+	schema, err := LoadSchema()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	src := `
+local ns2_svc = {
+  newSVCRecordParameters(1, "dot.example.com.", { alpn = {"dot"}, port = 853, ipv4hint = {"192.0.2.1"}, noDefaultAlpn = true }),
+  newSVCRecordParameters(2, "doh.example.com.", { alpn = {"h2"}, port = 443, dohpath = "/dns-query{?dns}" })
+}
+addAction(QTypeRule(DNSQType.HTTPS), SpoofSVCAction(ns2_svc))
+`
+	res, err := ConvertString(src, "svc.lua", schema)
+	if err != nil {
+		t.Fatalf("ConvertString: %v", err)
+	}
+	if res.Report.Status != StatusPass || res.Report.CompatibilityPct != 100 {
+		t.Fatalf("expected PASS 100%%, got %+v\n%s", res.Report, res.Report.FormatText())
+	}
+	for _, want := range []string{
+		"type: SpoofSVC",
+		"target: dot.example.com.",
+		"port: 853",
+		"no_default_alpn: true",
+		"target: doh.example.com.",
+		"key: dohpath",
+	} {
+		if !strings.Contains(res.YAML, want) {
+			t.Fatalf("missing %q in YAML:\n%s", want, res.YAML)
+		}
+	}
+	if ok, msg := ValidateWithDnsdist(t, res.YAML); !ok {
+		t.Fatalf("dnsdist rejected SpoofSVC YAML: %s\n%s", msg, res.YAML)
+	}
+}
+
 func ValidateWithDnsdist(t *testing.T, yamlContent string) (bool, string) {
 	t.Helper()
 	return ValidateWithDnsdistPair(t, yamlContent, "")

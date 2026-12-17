@@ -200,6 +200,11 @@ func (c *converter) applyRuleDef(def RuleDef, call *ast.FuncCallExpr) (map[strin
 	}
 	for i, arg := range call.Args {
 		val := c.evalArg(arg)
+		if val == nil && def.YAMLType == "SpoofSVC" && i == 0 {
+			if svcs, ok := c.evalSVCList(arg); ok {
+				val = svcs
+			}
+		}
 		if val == nil {
 			continue
 		}

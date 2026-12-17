@@ -425,6 +425,12 @@ func (c *converter) handleAssign(line int, kind string, lhs, rhs []ast.Expr) Sta
 		c.env[name] = v
 		return StatementResult{line, kind, name, LevelSupported, ""}
 	}
+	if _, isTbl := rhs[0].(*ast.TableExpr); isTbl {
+		if svcs, ok := c.evalSVCList(rhs[0]); ok {
+			c.env[name] = svcs
+			return StatementResult{line, kind, name, LevelSupported, ""}
+		}
+	}
 	if fnExpr, ok := rhs[0].(*ast.FunctionExpr); ok {
 		c.saveFunc(name, line, fnExpr.LastLine())
 		return StatementResult{line, kind, name, LevelUnsupported, "Custom Lua function"}
@@ -489,6 +495,12 @@ func (c *converter) handleAssign(line int, kind string, lhs, rhs []ast.Expr) Sta
 			return StatementResult{line, kind, fn, LevelPartial, fn + "() has dynamic arguments"}
 		}
 		c.bpfs[name] = e
+	case "newSVCRecordParameters":
+		e, ok := c.evalSVCRecordParameters(call)
+		if !ok {
+			return StatementResult{line, kind, fn, LevelPartial, fn + "() has dynamic arguments"}
+		}
+		c.env[name] = e
 	default:
 		return StatementResult{line, kind, fn, LevelUnsupported, fmt.Sprintf("Unsupported assignment from %s()", fn)}
 	}
@@ -1095,6 +1107,89 @@ func (c *converter) convertBPFFilter(call *ast.FuncCallExpr) (map[string]any, bo
 			return nil, false
 		}
 		ensureMap(out, sec)["max_entries"] = v
+	}
+	return out, true
+}
+
+var svcOptFields = map[string]struct {
+	field string
+	slice bool
+}{
+	"mandatory":     {"mandatory_params", true},
+	"alpn":          {"alpns", true},
+	"noDefaultAlpn": {"no_default_alpn", false},
+	"port":          {"port", false},
+	"ipv4hint":      {"ipv4_hints", true},
+	"ipv6hint":      {"ipv6_hints", true},
+	"ech":           {"ech", false},
+}
+
+func (c *converter) evalSVCRecordParameters(call *ast.FuncCallExpr) (map[string]any, bool) {
+	if len(call.Args) < 2 {
+		return nil, false
+	}
+	prio, ok1 := evalLiteral(call.Args[0], c.env)
+	target, ok2 := evalLiteral(call.Args[1], c.env)
+	if !ok1 || !ok2 {
+		return nil, false
+	}
+	out := map[string]any{"priority": prio, "target": target}
+	if len(call.Args) >= 3 {
+		opts, ok := evalMap(call.Args[2], c.env)
+		if !ok {
+			return nil, false
+		}
+		for k, v := range opts {
+			if spec, ok := svcOptFields[k]; ok {
+				if spec.slice {
+					out[spec.field] = toSlice(v)
+				} else {
+					out[spec.field] = v
+				}
+				continue
+			}
+			appendList(out, "additional_params", map[string]any{"key": k, "value": fmt.Sprintf("%v", v)})
+		}
+	}
+	return out, true
+}
+
+func (c *converter) evalSVCList(expr ast.Expr) ([]any, bool) {
+	if fc, ok := expr.(*ast.FuncCallExpr); ok {
+		if fn, _, _ := callInfo(fc); fn == "newSVCRecordParameters" {
+			e, ok := c.evalSVCRecordParameters(fc)
+			if !ok {
+				return nil, false
+			}
+			return []any{e}, true
+		}
+	}
+	tbl, ok := expr.(*ast.TableExpr)
+	if !ok || len(tbl.Fields) == 0 {
+		return nil, false
+	}
+	var out []any
+	for _, f := range tbl.Fields {
+		if f.Key != nil {
+			return nil, false
+		}
+		if fc, ok := f.Value.(*ast.FuncCallExpr); ok {
+			if fn, _, _ := callInfo(fc); fn == "newSVCRecordParameters" {
+				e, ok := c.evalSVCRecordParameters(fc)
+				if !ok {
+					return nil, false
+				}
+				out = append(out, e)
+				continue
+			}
+		}
+		if ident, ok := f.Value.(*ast.IdentExpr); ok {
+			if m, ok := c.env[ident.Value].(map[string]any); ok {
+				out = append(out, m)
+				continue
+			}
+		}
+		return nil, false
 	}
 	return out, true
 }
