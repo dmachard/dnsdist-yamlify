@@ -81,6 +81,7 @@ var (
 		"setLocal": {"Do53", false}, "addLocal": {"Do53", false},
 		"addTLSLocal": {"DoT", true}, "addDOQLocal": {"DoQ", true},
 		"addDOH3Local": {"DoH3", true}, "addDOHLocal": {"DoH", true},
+		"addDNSCryptBind": {"DNSCrypt", false},
 	}
 	ruleSections = map[string]struct {
 		sec  string
@@ -140,7 +141,7 @@ func ConvertString(src, name string, schema *Schema) (*Result, error) {
 	c := &converter{
 		schema: schema, doc: map[string]any{}, env: map[string]any{},
 		objects: map[string]string{}, nmgs: map[string]map[string]any{},
-		dbrgs: map[string]map[string]any{}, smns: map[string]*smnState{}, bpfs: map[string]map[string]any{},
+		dbrgs: map[string]map[string]any{}, smns: map[string]*smnState{}, dnsSets: map[string]*smnState{}, bpfs: map[string]map[string]any{},
 		pools: map[string]map[string]any{}, keys: map[string]bool{},
 		lines: strings.Split(src, "\n"), funcs: map[string]string{}, usedFuncs: map[string]bool{},
 		secComments: map[string]string{}, itemComments: map[string]map[int]string{},
@@ -156,8 +157,8 @@ func ConvertString(src, name string, schema *Schema) (*Result, error) {
 	}
 
 	// Mark custom Lua functions as supported only if they were actually embedded in YAML function_code.
-	var remBlocks []string
-	needsEnableLua := false
+	keep := make([]bool, len(stmts))
+	needed := map[string]bool{}
 	for i := range rep.Statements {
 		st := &rep.Statements[i]
 		if st.Level == LevelUnsupported && st.Reason == "Custom Lua function" && c.usedFuncs[st.Name] {
@@ -175,11 +176,37 @@ func ConvertString(src, name string, schema *Schema) (*Result, error) {
 			rep.Issues = append(rep.Issues, *st)
 		}
 		if st.Level != LevelSupported {
+			keep[i] = true
 			if blk := extractStmtSource(c.lines, stmts[i]); blk != "" {
-				remBlocks = append(remBlocks, blk)
-				if st.Kind != "FuncDef" {
-					needsEnableLua = true
-				}
+				collectLuaIdents(blk, needed)
+			}
+		}
+	}
+
+	// Retain variable assignments (and their transitive deps) referenced by remaining Lua.
+	for i := len(stmts) - 1; i >= 0; i-- {
+		if keep[i] {
+			continue
+		}
+		st := &rep.Statements[i]
+		if (st.Kind == "LocalAssign" || st.Kind == "Assign") && st.Name != "" && needed[st.Name] {
+			keep[i] = true
+			if blk := extractStmtSource(c.lines, stmts[i]); blk != "" {
+				collectLuaIdents(blk, needed)
+			}
+		}
+	}
+
+	var remBlocks []string
+	needsEnableLua := false
+	for i := range rep.Statements {
+		if !keep[i] {
+			continue
+		}
+		if blk := extractStmtSource(c.lines, stmts[i]); blk != "" {
+			remBlocks = append(remBlocks, blk)
+			if rep.Statements[i].Kind != "FuncDef" {
+				needsEnableLua = true
 			}
 		}
 	}
@@ -254,6 +281,11 @@ func extractStmtSource(lines []string, stmt ast.Stmt) string {
 	if end < start {
 		end = start
 	}
+	// gopher-lua does not populate LastLine for FuncCallStmt/AssignStmt/LocalAssignStmt;
+	// extend end while (), {}, [] delimiters remain open.
+	if end == start {
+		end = balancedStmtEnd(lines, start)
+	}
 	if start < 1 || end > len(lines) {
 		return ""
 	}
@@ -262,6 +294,94 @@ func extractStmtSource(lines []string, stmt ast.Stmt) string {
 		start--
 	}
 	return strings.Join(lines[start-1:end], "\n")
+}
+
+// balancedStmtEnd scans forward from 1-based start line until (), {}, [] nesting returns to 0.
+func balancedStmtEnd(lines []string, start int) int {
+	if start < 1 || start > len(lines) {
+		return start
+	}
+	depth := 0
+	var quote byte
+	for idx := start - 1; idx < len(lines); idx++ {
+		line := lines[idx]
+		for i := 0; i < len(line); i++ {
+			ch := line[i]
+			if quote != 0 {
+				if ch == '\\' {
+					i++
+					continue
+				}
+				if ch == quote {
+					quote = 0
+				}
+				continue
+			}
+			if ch == '-' && i+1 < len(line) && line[i+1] == '-' {
+				break
+			}
+			if ch == '"' || ch == '\'' {
+				quote = ch
+				continue
+			}
+			switch ch {
+			case '(', '{', '[':
+				depth++
+			case ')', '}', ']':
+				if depth > 0 {
+					depth--
+				}
+			}
+		}
+		if depth == 0 && quote == 0 {
+			return idx + 1
+		}
+	}
+	return len(lines)
+}
+
+// collectLuaIdents records identifier tokens in Lua source, ignoring comments and string literals.
+func collectLuaIdents(src string, dst map[string]bool) {
+	var quote byte
+	for i := 0; i < len(src); i++ {
+		ch := src[i]
+		if quote != 0 {
+			if ch == '\\' {
+				i++
+				continue
+			}
+			if ch == quote {
+				quote = 0
+			}
+			continue
+		}
+		if ch == '-' && i+1 < len(src) && src[i+1] == '-' {
+			for i < len(src) && src[i] != '\n' {
+				i++
+			}
+			continue
+		}
+		if ch == '"' || ch == '\'' {
+			quote = ch
+			continue
+		}
+		if isIdentStart(ch) {
+			j := i + 1
+			for j < len(src) && isIdentPart(src[j]) {
+				j++
+			}
+			dst[src[i:j]] = true
+			i = j - 1
+		}
+	}
+}
+
+func isIdentStart(b byte) bool {
+	return (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || b == '_'
+}
+
+func isIdentPart(b byte) bool {
+	return isIdentStart(b) || (b >= '0' && b <= '9')
 }
 
 // leadingComment collects contiguous Lua -- comment lines immediately preceding stmtLine.
@@ -361,6 +481,7 @@ type converter struct {
 	nmgs, pools  map[string]map[string]any
 	dbrgs        map[string]map[string]any
 	smns         map[string]*smnState
+	dnsSets      map[string]*smnState
 	bpfs         map[string]map[string]any
 	keys         map[string]bool
 	lines        []string
@@ -470,6 +591,62 @@ func (c *converter) handleAssign(line int, kind string, lhs, rhs []ast.Expr) Sta
 		e := map[string]any{"name": name}
 		c.setPosArgs(call.Args, e, "file_name", "refresh_delay")
 		appendList(ensureMap(c.doc, "key_value_stores"), "cdb", e)
+	case "newLMDBKVStore":
+		e := map[string]any{"name": name}
+		c.setPosArgs(call.Args, e, "file_name", "database_name", "no_lock")
+		appendList(ensureMap(c.doc, "key_value_stores"), "lmdb", e)
+	case "newMMDB":
+		e := map[string]any{"name": name}
+		c.setPosArgs(call.Args, e, "file_name", "mmap")
+		appendList(c.doc, "mmdbs", e)
+	case "newMMDBKVStore":
+		e := map[string]any{"name": name}
+		if len(call.Args) >= 1 {
+			if mmdbName := exprName(call.Args[0]); mmdbName != "" && c.objects[mmdbName] == "newMMDB" {
+				e["mmdb"] = mmdbName
+			} else if v, ok := evalLiteral(call.Args[0], c.env); ok {
+				e["mmdb"] = v
+			}
+		}
+		if len(call.Args) >= 2 {
+			if v, ok := evalLiteral(call.Args[1], c.env); ok {
+				if s, ok := v.(string); ok {
+					e["query_param"] = s
+				} else if arr, ok := v.([]any); ok {
+					e["query_params"] = arr
+				}
+			}
+		}
+		appendList(ensureMap(c.doc, "key_value_stores"), "mmdb", e)
+	case "newOtlpLogger":
+		e := map[string]any{"name": name}
+		c.setPosArgs(call.Args, e, "address")
+		if _, hasAddr := e["address"]; !hasAddr {
+			return StatementResult{line, kind, fn, LevelPartial, fn + "() has dynamic or missing address"}
+		}
+		if len(call.Args) >= 2 {
+			c.mergeOpts("otlp_logger", call.Args[1], e)
+		}
+		appendList(ensureMap(c.doc, "remote_logging"), "otlp_loggers", e)
+	case "newXsk":
+		e := map[string]any{"name": name}
+		c.setPosArgs(call.Args, e, "interface", "queues", "frames", "map_path")
+		appendList(c.doc, "xsk", e)
+	case "newDOHResponseMapEntry":
+		e := map[string]any{}
+		c.setPosArgs(call.Args, e, "expression", "status", "content")
+		if len(call.Args) >= 4 {
+			if hdrs, ok := evalMap(call.Args[3], c.env); ok {
+				var list []any
+				for k, v := range hdrs {
+					list = append(list, map[string]any{"key": k, "value": fmt.Sprintf("%v", v)})
+				}
+				e["headers"] = list
+			}
+		}
+		c.env[name] = e
+	case "newDNSNameSet":
+		c.dnsSets[name] = &smnState{static: true}
 	case "newPacketCache":
 		e := map[string]any{"name": name}
 		c.setPosArgs(call.Args, e, "size")
@@ -527,7 +704,13 @@ func (c *converter) handleCall(line int, call *ast.FuncCallExpr) StatementResult
 			}
 		}
 		if (c.objects[recv] == "newSuffixMatchNode" || c.objects[recv] == "makeSuffixMatchNode") && fn == "add" && len(call.Args) >= 1 {
-			if c.addSuffixMatchNode(recv, call.Args[0]) {
+			if c.addNameSet(c.smns[recv], call.Args[0]) {
+				return StatementResult{line, "FuncCall", recv + ":" + fn, LevelSupported, ""}
+			}
+			return StatementResult{line, "FuncCall", recv + ":" + fn, LevelPartial, recv + ":add() has dynamic argument"}
+		}
+		if c.objects[recv] == "newDNSNameSet" && fn == "add" && len(call.Args) >= 1 {
+			if c.addNameSet(c.dnsSets[recv], call.Args[0]) {
 				return StatementResult{line, "FuncCall", recv + ":" + fn, LevelSupported, ""}
 			}
 			return StatementResult{line, "FuncCall", recv + ":" + fn, LevelPartial, recv + ":add() has dynamic argument"}
@@ -647,6 +830,51 @@ func (c *converter) handleCall(line int, call *ast.FuncCallExpr) StatementResult
 			return StatementResult{line, "FuncCall", fn, LevelPartial, "setDefaultBPFFilter() references dynamic BPFFilter"}
 		}
 		c.doc["ebpf"] = bpfCfg
+	case "carbonServer":
+		e := map[string]any{}
+		c.setPosArgs(call.Args, e, "address", "name", "interval", "namespace", "instance")
+		if _, hasAddr := e["address"]; !hasAddr {
+			return StatementResult{line, "FuncCall", fn, LevelPartial, "carbonServer() has dynamic or missing address"}
+		}
+		appendList(ensureMap(c.doc, "metrics"), "carbon", e)
+	case "setStructuredLogging":
+		sl := ensureMap(ensureMap(c.doc, "logging"), "structured")
+		c.setPosArgs(call.Args, sl, "enabled")
+		if len(call.Args) >= 2 {
+			c.mergeOpts("structured_logging", call.Args[1], sl)
+		}
+	case "newServerPolicy", "setServerPolicyLua", "setServerPolicyLuaFFI", "setServerPolicyLuaFFIPerThread",
+		"setPoolServerPolicyLua", "setPoolServerPolicyLuaFFI", "setPoolServerPolicyLuaFFIPerThread":
+		if !c.convertCustomPolicy(fn, call) {
+			return StatementResult{line, "FuncCall", fn, LevelPartial, fn + "() has dynamic arguments"}
+		}
+	case "setDynBlocksAction":
+		if len(call.Args) < 1 || c.isUnresolvedIdent(call.Args[0]) {
+			return StatementResult{line, "FuncCall", fn, LevelPartial, "setDynBlocksAction() has dynamic argument"}
+		}
+		if v := c.evalArg(call.Args[0]); v != nil {
+			ensureMap(c.doc, "dynamic_rules_settings")["default_action"] = fmt.Sprintf("%v", v)
+		}
+	case "setQueryCountFilter":
+		if len(call.Args) < 1 {
+			return StatementResult{line, "FuncCall", fn, LevelPartial, "setQueryCountFilter() requires 1 argument"}
+		}
+		qc := ensureMap(c.doc, "query_count")
+		fnName := exprName(call.Args[0])
+		if v, ok := evalLiteral(call.Args[0], c.env); ok {
+			if s, ok := v.(string); ok {
+				fnName = s
+			}
+		}
+		if fnName == "" {
+			return StatementResult{line, "FuncCall", fn, LevelPartial, "setQueryCountFilter() has dynamic callback"}
+		}
+		if code, ok := c.funcs[fnName]; ok {
+			qc["filter_function_code"] = code + "return " + fnName + "\n"
+			c.usedFuncs[fnName] = true
+		} else {
+			qc["filter_function_name"] = fnName
+		}
 	default:
 		if ms, ok := c.schema.SettingsByLua[fn]; ok && len(ms) > 0 {
 			if !c.convertSetting(ms, call) {
@@ -673,7 +901,20 @@ func (c *converter) convertBind(fn, proto string, hasTLS bool, call *ast.FuncCal
 	}
 	e := map[string]any{"listen_address": addr, "protocol": proto}
 	optsIdx := 1
-	if hasTLS {
+	if proto == "DNSCrypt" {
+		optsIdx = 4
+		dc := ensureMap(e, "dnscrypt")
+		if len(call.Args) >= 2 {
+			if pn, ok := evalLiteral(call.Args[1], c.env); ok {
+				dc["provider_name"] = pn
+			}
+		}
+		if len(call.Args) >= 4 {
+			if pairs := c.certKeyPairs(call.Args[2], call.Args[3]); len(pairs) > 0 {
+				dc["certificates"] = pairs
+			}
+		}
+	} else if hasTLS {
 		optsIdx = 3
 		if proto == "DoH" {
 			if len(call.Args) >= 4 {
@@ -684,18 +925,16 @@ func (c *converter) convertBind(fn, proto string, hasTLS bool, call *ast.FuncCal
 			optsIdx = 4
 		}
 		if len(call.Args) >= 3 {
-			certs, keys := c.evalSlice(call.Args[1]), c.evalSlice(call.Args[2])
-			var pairs []any
-			for i := 0; i < len(certs) && i < len(keys); i++ {
-				pairs = append(pairs, map[string]any{"certificate": certs[i], "key": keys[i]})
-			}
-			if len(pairs) > 0 {
+			if pairs := c.certKeyPairs(call.Args[1], call.Args[2]); len(pairs) > 0 {
 				e["tls"] = map[string]any{"certificates": pairs}
 			}
 		}
 	}
 	if len(call.Args) > optsIdx {
 		c.mergeOpts("bind", call.Args[optsIdx], e)
+		if proto == "DoH" {
+			c.mergeOpts("incoming_doh", call.Args[optsIdx], ensureMap(e, "doh"))
+		}
 	}
 	if fn == "setLocal" {
 		c.doc["binds"] = []any{e}
@@ -1050,14 +1289,75 @@ func (c *converter) evalSuffixArg(expr ast.Expr) ([]any, bool) {
 	return nil, false
 }
 
-func (c *converter) addSuffixMatchNode(recv string, arg ast.Expr) bool {
-	smn := c.smns[recv]
+func (c *converter) addNameSet(set *smnState, arg ast.Expr) bool {
 	vals, ok := c.evalSuffixArg(arg)
 	if !ok {
-		smn.static = false
+		set.static = false
 		return false
 	}
-	smn.suffixes = append(smn.suffixes, vals...)
+	set.suffixes = append(set.suffixes, vals...)
+	return true
+}
+
+func (c *converter) certKeyPairs(certExpr, keyExpr ast.Expr) []any {
+	certs, keys := c.evalSlice(certExpr), c.evalSlice(keyExpr)
+	var pairs []any
+	for i := 0; i < len(certs) && i < len(keys); i++ {
+		pairs = append(pairs, map[string]any{"certificate": certs[i], "key": keys[i]})
+	}
+	return pairs
+}
+
+func (c *converter) convertCustomPolicy(fn string, call *ast.FuncCallExpr) bool {
+	if len(call.Args) < 2 {
+		return false
+	}
+	polName, ok := evalLiteral(call.Args[0], c.env)
+	if !ok {
+		return false
+	}
+	polStr, ok := polName.(string)
+	if !ok || polStr == "" {
+		return false
+	}
+	fnName := exprName(call.Args[1])
+	if v, ok := evalLiteral(call.Args[1], c.env); ok {
+		if s, ok := v.(string); ok {
+			fnName = s
+		}
+	}
+	if fnName == "" {
+		return false
+	}
+	entry := map[string]any{"name": polStr}
+	if code, exists := c.funcs[fnName]; exists {
+		entry["function_code"] = code + "return " + fnName + "\n"
+		c.usedFuncs[fnName] = true
+	} else {
+		entry["function_name"] = fnName
+	}
+	if strings.Contains(fn, "FFI") {
+		entry["ffi"] = true
+	}
+	if strings.Contains(fn, "PerThread") {
+		entry["per_thread"] = true
+	}
+	lbp := ensureMap(c.doc, "load_balancing_policies")
+	appendList(lbp, "custom_policies", entry)
+	if strings.HasPrefix(fn, "setServerPolicyLua") {
+		lbp["default_policy"] = polStr
+	} else if strings.HasPrefix(fn, "setPoolServerPolicyLua") {
+		if len(call.Args) < 3 {
+			return false
+		}
+		pv, ok := evalLiteral(call.Args[2], c.env)
+		if !ok {
+			return false
+		}
+		if ps, ok := pv.(string); ok && ps != "" {
+			c.ensurePool(ps)["policy"] = polStr
+		}
+	}
 	return true
 }
 

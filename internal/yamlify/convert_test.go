@@ -382,6 +382,104 @@ addAction(QTypeRule(DNSQType.HTTPS), SpoofSVCAction(ns2_svc))
 	}
 }
 
+func TestRemainingLuaKeepsDepsAndMultilineCall(t *testing.T) {
+	schema, err := LoadSchema()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	src := `
+local stateDir = "/var/lib/dnsdist"
+local certPath = stateDir .. "/resolver.cert"
+local unusedVar = "not-needed"
+
+setACL({"0.0.0.0/0"})
+newServer({address="8.8.8.8", name="upstream"})
+
+generateDNSCryptCertificate(
+  certPath,
+  43200,
+  DNSCryptExchangeVersion.VERSION2
+)
+`
+	res, err := ConvertString(src, "dnscrypt.lua", schema)
+	if err != nil {
+		t.Fatalf("ConvertString: %v", err)
+	}
+	if res.Report.Status != StatusPartial {
+		t.Fatalf("expected PARTIAL, got %+v", res.Report)
+	}
+	if !strings.Contains(res.RemainingLua, `local stateDir = "/var/lib/dnsdist"`) {
+		t.Fatalf("expected transitive dep stateDir in RemainingLua:\n%s", res.RemainingLua)
+	}
+	if !strings.Contains(res.RemainingLua, `local certPath = stateDir .. "/resolver.cert"`) {
+		t.Fatalf("expected certPath in RemainingLua:\n%s", res.RemainingLua)
+	}
+	if strings.Contains(res.RemainingLua, "unusedVar") {
+		t.Fatalf("expected unusedVar to be omitted from RemainingLua:\n%s", res.RemainingLua)
+	}
+	if !strings.Contains(res.RemainingLua, "DNSCryptExchangeVersion.VERSION2\n)") {
+		t.Fatalf("expected full multiline call in RemainingLua:\n%s", res.RemainingLua)
+	}
+}
+
+func TestHighAndMediumPriorityFeatures(t *testing.T) {
+	schema, err := LoadSchema()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	src := `
+addDNSCryptBind("0.0.0.0:8443", "2.dnscrypt-cert.example.com", "/etc/dnsdist/resolver.cert", "/etc/dnsdist/resolver.key", { reusePort = true })
+local dohResp = newDOHResponseMapEntry("^/health$", 200, "OK", { ["Content-Type"] = "text/plain" })
+addDOHLocal("0.0.0.0:443", "/etc/dnsdist/cert.pem", "/etc/dnsdist/key.pem", {"/dns-query"}, { responsesMap = { dohResp } })
+carbonServer("192.0.2.10:2003", "dnsdist-1", 30, "dnsdist", "edge")
+local lmdb = newLMDBKVStore("/var/lib/dnsdist/lmdb", "db", true)
+local geo = newMMDB("/var/lib/dnsdist/GeoLite2.mmdb", true)
+local geoKvs = newMMDBKVStore(geo, "country")
+local otlp = newOtlpLogger("http://127.0.0.1:4318/v1/logs", { interval = 5 })
+local xsk0 = newXsk("eth0", 4, 4096)
+setStructuredLogging(true, { backend = "systemd-journal" })
+function customLB(servers, dq) return servers[1] end
+setServerPolicyLua("myLB", customLB)
+setPoolServerPolicyLua("poolLB", customLB, "auth")
+local qset = newDNSNameSet()
+qset:add("blocked.example.com.")
+addAction(QNameSetRule(qset), DropAction())
+setDynBlocksAction(DNSAction.Refused)
+function qcountFilter(dq) return true end
+setQueryCountFilter(qcountFilter)
+`
+	res, err := ConvertString(src, "advanced.lua", schema)
+	if err != nil {
+		t.Fatalf("ConvertString: %v", err)
+	}
+	if res.Report.Status != StatusPass || res.Report.CompatibilityPct != 100 {
+		t.Fatalf("expected PASS 100%%, got %+v\n%s", res.Report, res.Report.FormatText())
+	}
+	for _, want := range []string{
+		"protocol: DNSCrypt",
+		"provider_name: 2.dnscrypt-cert.example.com",
+		"expression: ^/health$",
+		"address: 192.0.2.10:2003",
+		"database_name: db",
+		"file_name: /var/lib/dnsdist/GeoLite2.mmdb",
+		"mmdb: geo",
+		"otlp_loggers:",
+		"interface: eth0",
+		"backend: systemd-journal",
+		"default_policy: myLB",
+		"custom_policies:",
+		"type: QNameSet",
+		"default_action: Refused",
+		"filter_function_code:",
+	} {
+		if !strings.Contains(res.YAML, want) {
+			t.Fatalf("missing %q in YAML:\n%s", want, res.YAML)
+		}
+	}
+}
+
 func ValidateWithDnsdist(t *testing.T, yamlContent string) (bool, string) {
 	t.Helper()
 	return ValidateWithDnsdistPair(t, yamlContent, "")
