@@ -430,7 +430,7 @@ func TestHighAndMediumPriorityFeatures(t *testing.T) {
 	}
 
 	src := `
-addDNSCryptBind("0.0.0.0:8443", "2.dnscrypt-cert.example.com", "/etc/dnsdist/resolver.cert", "/etc/dnsdist/resolver.key", { reusePort = true })
+addDNSCryptBind("0.0.0.0:8443", "2.dnscrypt-cert.example.com", "/etc/dnsdist/resolver.cert", "/etc/dnsdist/resolver.key", { reusePort = true, maxConcurrentTCPConnections = 250 })
 local dohResp = newDOHResponseMapEntry("^/health$", 200, "OK", { ["Content-Type"] = "text/plain" })
 addDOHLocal("0.0.0.0:443", "/etc/dnsdist/cert.pem", "/etc/dnsdist/key.pem", {"/dns-query"}, { responsesMap = { dohResp } })
 carbonServer("192.0.2.10:2003", "dnsdist-1", 30, "dnsdist", "edge")
@@ -460,6 +460,7 @@ setQueryCountFilter(qcountFilter)
 	for _, want := range []string{
 		"protocol: DNSCrypt",
 		"provider_name: 2.dnscrypt-cert.example.com",
+		"max_concurrent_connections: 250",
 		"expression: ^/health$",
 		"address: 192.0.2.10:2003",
 		"database_name: db",
@@ -474,6 +475,42 @@ setQueryCountFilter(qcountFilter)
 		"default_action: Refused",
 		"filter_function_code:",
 	} {
+		if !strings.Contains(res.YAML, want) {
+			t.Fatalf("missing %q in YAML:\n%s", want, res.YAML)
+		}
+	}
+}
+
+func TestTransitiveHelperFunctionsEmbeddedInFunctionCode(t *testing.T) {
+	schema, err := LoadSchema()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	src := `
+local function makeTag(qname)
+  return "id:" .. qname
+end
+local function enrich(dq)
+  return makeTag(dq.qname:toString())
+end
+function onQuery(dq)
+  dq:setTag("uid", enrich(dq))
+  return DNSAction.None
+end
+addAction(AllRule(), LuaAction(onQuery))
+`
+	res, err := ConvertString(src, "helpers.lua", schema)
+	if err != nil {
+		t.Fatalf("ConvertString: %v", err)
+	}
+	if res.Report.Status != StatusPass || res.Report.CompatibilityPct != 100 {
+		t.Fatalf("expected PASS 100%%, got %+v\n%s", res.Report, res.Report.FormatText())
+	}
+	if res.RemainingLua != "" {
+		t.Fatalf("expected empty RemainingLua, got:\n%s", res.RemainingLua)
+	}
+	for _, want := range []string{"function makeTag(qname)", "function enrich(dq)", "function onQuery(dq)", "return onQuery"} {
 		if !strings.Contains(res.YAML, want) {
 			t.Fatalf("missing %q in YAML:\n%s", want, res.YAML)
 		}

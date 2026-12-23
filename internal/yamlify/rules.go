@@ -23,11 +23,13 @@ func (c *converter) handleRule(line int, fn, section string, isResp bool, call *
 			}
 		}
 		appendList(c.doc, section, rule)
-		// Track custom Lua functions embedded inline so they are not duplicated in RemainingLua.
-		for _, k := range []string{"function_code", "alter_function_code"} {
-			if code, ok := act[k].(string); ok {
-				if idx := strings.LastIndex(code, "return "); idx != -1 {
-					c.usedFuncs[strings.TrimSpace(code[idx+7:])] = true
+		// Track custom Lua functions (and transitive helpers) embedded inline so they are not duplicated in RemainingLua.
+		for _, m := range []map[string]any{sel, act} {
+			for _, k := range []string{"function_code", "alter_function_code"} {
+				if code, ok := m[k].(string); ok {
+					if idx := strings.LastIndex(code, "return "); idx != -1 {
+						c.markFuncUsed(strings.TrimSpace(code[idx+7:]))
+					}
 				}
 			}
 		}
@@ -245,8 +247,8 @@ func (c *converter) applyRuleDef(def RuleDef, call *ast.FuncCallExpr) (map[strin
 			if !ok {
 				continue
 			}
-			if code, exists := c.funcs[fnStr]; exists {
-				out[strings.TrimSuffix(p.Name, "_name")+"_code"] = code + "return " + fnStr + "\n"
+			if code, exists := c.buildFuncCode(fnStr); exists {
+				out[strings.TrimSuffix(p.Name, "_name")+"_code"] = code
 			} else {
 				out[p.Name] = fnStr
 			}

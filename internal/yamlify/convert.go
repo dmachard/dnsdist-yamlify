@@ -486,6 +486,7 @@ type converter struct {
 	keys         map[string]bool
 	lines        []string
 	funcs        map[string]string
+	funcOrder    []string
 	usedFuncs    map[string]bool
 	curComment   string
 	secComments  map[string]string
@@ -501,7 +502,77 @@ func (c *converter) saveFunc(name string, startLine, endLine int) {
 		cleaned = append(cleaned, strings.TrimRight(l, " \t\r"))
 	}
 	code := strings.TrimPrefix(strings.TrimSpace(strings.Join(cleaned, "\n")), "local ")
+	if _, exists := c.funcs[name]; !exists {
+		c.funcOrder = append(c.funcOrder, name)
+	}
 	c.funcs[name] = code + "\n"
+}
+
+func containsIdent(src, ident string) bool {
+	isIdent := func(b byte) bool {
+		return (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || b == '_'
+	}
+	for off := 0; ; {
+		idx := strings.Index(src[off:], ident)
+		if idx < 0 {
+			return false
+		}
+		start := off + idx
+		end := start + len(ident)
+		leftOK := start == 0 || !isIdent(src[start-1])
+		rightOK := end == len(src) || !isIdent(src[end])
+		if leftOK && rightOK {
+			return true
+		}
+		off = start + 1
+	}
+}
+
+func (c *converter) funcDeps(fnName string) []string {
+	visited := map[string]bool{fnName: true}
+	var order []string
+	var visit func(cur string)
+	visit = func(cur string) {
+		code := c.funcs[cur]
+		for _, cand := range c.funcOrder {
+			if visited[cand] || cand == cur {
+				continue
+			}
+			if containsIdent(code, cand) {
+				visited[cand] = true
+				visit(cand)
+				order = append(order, cand)
+			}
+		}
+	}
+	visit(fnName)
+	return order
+}
+
+func (c *converter) buildFuncCode(fnName string) (string, bool) {
+	mainCode, ok := c.funcs[fnName]
+	if !ok {
+		return "", false
+	}
+	var b strings.Builder
+	for _, dep := range c.funcDeps(fnName) {
+		b.WriteString(c.funcs[dep])
+	}
+	b.WriteString(mainCode)
+	b.WriteString("return ")
+	b.WriteString(fnName)
+	b.WriteString("\n")
+	return b.String(), true
+}
+
+func (c *converter) markFuncUsed(fnName string) {
+	if _, ok := c.funcs[fnName]; !ok {
+		return
+	}
+	c.usedFuncs[fnName] = true
+	for _, dep := range c.funcDeps(fnName) {
+		c.usedFuncs[dep] = true
+	}
 }
 
 // handleStmt dispatches a single top-level Lua AST statement.
@@ -869,9 +940,9 @@ func (c *converter) handleCall(line int, call *ast.FuncCallExpr) StatementResult
 		if fnName == "" {
 			return StatementResult{line, "FuncCall", fn, LevelPartial, "setQueryCountFilter() has dynamic callback"}
 		}
-		if code, ok := c.funcs[fnName]; ok {
-			qc["filter_function_code"] = code + "return " + fnName + "\n"
-			c.usedFuncs[fnName] = true
+		if code, ok := c.buildFuncCode(fnName); ok {
+			qc["filter_function_code"] = code
+			c.markFuncUsed(fnName)
 		} else {
 			qc["filter_function_name"] = fnName
 		}
@@ -932,9 +1003,7 @@ func (c *converter) convertBind(fn, proto string, hasTLS bool, call *ast.FuncCal
 	}
 	if len(call.Args) > optsIdx {
 		c.mergeOpts("bind", call.Args[optsIdx], e)
-		if proto == "DoH" {
-			c.mergeOpts("incoming_doh", call.Args[optsIdx], ensureMap(e, "doh"))
-		}
+		c.mergeBindSubOpts(proto, hasTLS, call.Args[optsIdx], e)
 	}
 	if fn == "setLocal" {
 		c.doc["binds"] = []any{e}
@@ -1038,6 +1107,48 @@ func (c *converter) mergeOpts(structName string, expr ast.Expr, dst map[string]a
 				dst[pd.Name] = coerce(pd, v)
 			}
 		}
+	}
+}
+
+var bindTCPAliases = map[string]string{
+	"maxConcurrentTCPConnections": "max_concurrent_connections",
+	"tcpListenQueueSize":          "listen_queue_size",
+	"tcpFastOpenSize":             "fast_open_queue_size",
+	"maxInFlight":                 "max_in_flight_queries",
+}
+
+func (c *converter) mergeSubOpts(structName string, m map[string]any, parent map[string]any, subKey string) {
+	sub, _ := parent[subKey].(map[string]any)
+	for k, v := range m {
+		if pd, ok := c.schema.MatchStructField(structName, k); ok {
+			if sub == nil {
+				sub = ensureMap(parent, subKey)
+			}
+			sub[pd.Name] = coerce(pd, v)
+		}
+	}
+}
+
+func (c *converter) mergeBindSubOpts(proto string, hasTLS bool, expr ast.Expr, dst map[string]any) {
+	m, ok := evalMap(expr, c.env)
+	if !ok {
+		return
+	}
+	c.mergeSubOpts("incoming_tcp", m, dst, "tcp")
+	for k, v := range m {
+		if field, ok := bindTCPAliases[k]; ok {
+			ensureMap(dst, "tcp")[field] = v
+		}
+	}
+	if hasTLS {
+		c.mergeSubOpts("incoming_tls", m, dst, "tls")
+	}
+	if proto == "DoH" {
+		c.mergeSubOpts("incoming_doh", m, dst, "doh")
+	}
+	if proto == "DoQ" || proto == "DoH3" {
+		c.mergeSubOpts("incoming_doq", m, dst, "doq")
+		c.mergeSubOpts("incoming_quic", m, dst, "quic")
 	}
 }
 
@@ -1330,9 +1441,9 @@ func (c *converter) convertCustomPolicy(fn string, call *ast.FuncCallExpr) bool 
 		return false
 	}
 	entry := map[string]any{"name": polStr}
-	if code, exists := c.funcs[fnName]; exists {
-		entry["function_code"] = code + "return " + fnName + "\n"
-		c.usedFuncs[fnName] = true
+	if code, exists := c.buildFuncCode(fnName); exists {
+		entry["function_code"] = code
+		c.markFuncUsed(fnName)
 	} else {
 		entry["function_name"] = fnName
 	}
