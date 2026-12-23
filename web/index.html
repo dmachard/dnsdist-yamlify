@@ -6,23 +6,23 @@
   <title>dnsdist-yamlify — Lua to YAML</title>
   <style>
     :root {
-      --bg: #070b14;
-      --bg-grad: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(56, 189, 248, 0.14), transparent);
-      --panel: #0f172a;
-      --panel-head: #131d33;
-      --border: rgba(148, 163, 184, 0.16);
-      --border-strong: rgba(148, 163, 184, 0.28);
-      --text: #e2e8f0;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-hover: #7dd3fc;
-      --green: #4ade80;
-      --amber: #facc15;
-      --red: #f87171;
+      --bg: #f8fafc;
+      --bg-grad: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(14, 165, 233, 0.08), transparent);
+      --panel: #ffffff;
+      --panel-head: #f1f5f9;
+      --border: rgba(15, 23, 42, 0.10);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --green: #15803d;
+      --amber: #b45309;
+      --red: #b91c1c;
       --mono: ui-monospace, "JetBrains Mono", "Fira Code", SFMono-Regular, Menlo, monospace;
     }
     * { box-sizing: border-box; }
-    html, body { height: 100%; }
+    html, body { min-height: 100%; }
     body {
       margin: 0;
       font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
@@ -31,6 +31,9 @@
       color: var(--text);
       display: flex;
       flex-direction: column;
+    }
+    @media (min-width: 961px) {
+      html, body { height: 100%; }
     }
 
     header {
@@ -69,7 +72,7 @@
       align-items: center;
       gap: 6px;
     }
-    button:hover, .file-btn:hover { border-color: var(--accent); color: #fff; }
+    button:hover, .file-btn:hover { border-color: var(--accent); color: var(--accent); background: #f0f9ff; }
 
     .status-bar {
       padding: 10px 24px;
@@ -79,15 +82,15 @@
       flex-wrap: wrap;
       font-size: 0.82rem;
       border-bottom: 1px solid var(--border);
-      background: rgba(15, 23, 42, 0.5);
+      background: rgba(241, 245, 249, 0.85);
     }
     .badge {
       padding: 3px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em;
     }
-    .PASS { background: rgba(74, 222, 128, 0.14); color: var(--green); border: 1px solid rgba(74, 222, 128, 0.35); }
-    .PARTIAL { background: rgba(250, 204, 21, 0.14); color: var(--amber); border: 1px solid rgba(250, 204, 21, 0.35); }
-    .FAIL { background: rgba(248, 113, 113, 0.14); color: var(--red); border: 1px solid rgba(248, 113, 113, 0.35); }
-    .meter { width: 160px; height: 7px; border-radius: 999px; background: rgba(148, 163, 184, 0.15); overflow: hidden; }
+    .PASS { background: rgba(21, 128, 61, 0.10); color: var(--green); border: 1px solid rgba(21, 128, 61, 0.30); }
+    .PARTIAL { background: rgba(180, 83, 9, 0.10); color: var(--amber); border: 1px solid rgba(180, 83, 9, 0.30); }
+    .FAIL { background: rgba(185, 28, 28, 0.10); color: var(--red); border: 1px solid rgba(185, 28, 28, 0.30); }
+    .meter { width: 160px; height: 7px; border-radius: 999px; background: rgba(15, 23, 42, 0.10); overflow: hidden; }
     .meter-fill { height: 100%; width: 0%; border-radius: 999px; transition: width 0.25s ease, background 0.25s ease; }
     .status-meta { color: var(--muted); }
 
@@ -99,7 +102,6 @@
       padding: 16px 24px 20px;
       min-height: 0;
     }
-    @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
 
     .pane {
       background: var(--panel);
@@ -108,35 +110,36 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-      min-height: 460px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      min-height: 0;
     }
-    .pane.dragover { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25); }
+    .pane.dragover { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.2); }
     .pane-head {
       padding: 10px 14px;
       background: var(--panel-head);
       border-bottom: 1px solid var(--border);
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       font-size: 0.82rem;
     }
     .pane-title { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text); }
-    .tabs { display: flex; gap: 4px; background: rgba(7, 11, 20, 0.55); padding: 3px; border-radius: 8px; border: 1px solid var(--border); }
+    .tabs { display: flex; gap: 4px; background: rgba(15, 23, 42, 0.05); padding: 3px; border-radius: 8px; border: 1px solid var(--border); max-width: 100%; overflow-x: auto; }
     .tab {
       padding: 5px 11px; border-radius: 6px; border: 0; background: transparent;
-      color: var(--muted); font-size: 0.78rem; font-weight: 500;
+      color: var(--muted); font-size: 0.78rem; font-weight: 500; white-space: nowrap; flex-shrink: 0;
     }
     .tab:hover { color: var(--text); }
-    .tab.active { background: #1e293b; color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
+    .tab.active { background: #ffffff; color: var(--text); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12); }
     .tab-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); display: inline-block; margin-left: 4px; }
 
     .editor-wrap { flex: 1; display: flex; overflow: hidden; position: relative; }
     .gutter {
       padding: 14px 10px 14px 12px;
       text-align: right;
-      color: #475569;
+      color: #94a3b8;
       font-family: var(--mono);
       font-size: 13px;
       line-height: 1.6;
@@ -144,7 +147,7 @@
       flex-shrink: 0;
       user-select: none;
       border-right: 1px solid var(--border);
-      background: rgba(7, 11, 20, 0.35);
+      background: #f8fafc;
       overflow: hidden;
       min-width: 42px;
     }
@@ -169,10 +172,10 @@
 
     /* Lightweight syntax highlighting */
     .hl-comment { color: #64748b; font-style: italic; }
-    .hl-key { color: #7dd3fc; }
-    .hl-str { color: #86efac; }
-    .hl-num { color: #fbbf24; }
-    .hl-kw { color: #c084fc; font-weight: 600; }
+    .hl-key { color: #0369a1; }
+    .hl-str { color: #15803d; }
+    .hl-num { color: #b45309; }
+    .hl-kw { color: #7e22ce; font-weight: 600; }
 
     footer {
       padding: 10px 24px 14px;
@@ -186,6 +189,26 @@
     }
     footer a { color: var(--accent); text-decoration: none; }
     footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; flex: none; }
+      .pane { height: 420px; min-height: 280px; }
+    }
+
+    @media (max-width: 640px) {
+      header { padding: 12px 14px; gap: 10px; }
+      .status-bar { padding: 8px 14px; gap: 8px; }
+      .meter { flex: 1; min-width: 90px; }
+      main { padding: 12px 14px 16px; gap: 12px; }
+      .pane { min-height: 280px; height: 50vh; }
+      .pane-head { padding: 8px 10px; flex-direction: column; align-items: stretch; }
+      .pane-head .controls { justify-content: flex-end; flex-wrap: nowrap; }
+      .tab { padding: 5px 8px; font-size: 0.74rem; }
+      button, .file-btn { padding: 6px 10px; font-size: 0.78rem; }
+      textarea, pre, .gutter { font-size: 12px; padding-top: 10px; padding-bottom: 10px; }
+      .gutter { min-width: 34px; padding-left: 8px; padding-right: 8px; }
+      footer { padding: 10px 14px 14px; flex-direction: column; gap: 4px; }
+    }
   </style>
 </head>
 <body>
@@ -202,11 +225,17 @@
       </div>
     </div>
     <div class="controls">
+      <a class="file-btn" href="https://github.com/dmachard/dnsdist-config-examples" target="_blank" rel="noopener" style="text-decoration:none" aria-label="dnsdist configuration samples">
+        Samples
+      </a>
       <a class="file-btn" href="https://github.com/dmachard/dnsdist-yamlify" target="_blank" rel="noopener" style="text-decoration:none" aria-label="GitHub repository">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.77.11 3.06.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.4-5.26 5.68.42.36.79 1.07.79 2.16v3.2c0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
         </svg>
         GitHub
+      </a>
+      <a class="file-btn" href="https://github.com/dmachard/dnsdist-yamlify/issues" target="_blank" rel="noopener" style="text-decoration:none" aria-label="Report an issue on GitHub">
+        Report issue
       </a>
     </div>
   </header>
@@ -248,7 +277,7 @@
 
   <footer>
     <span><strong>Private &amp; deterministic:</strong> runs locally in your browser (configs &amp; keys never leave your machine) using official PowerDNS definitions.</span>
-    <span>Tip: drag &amp; drop any <code>.lua</code> file onto the left editor</span>
+    <span>Made by <a href="https://github.com/dmachard" target="_blank" rel="noopener">dmachard</a> &middot; Tip: drag &amp; drop any <code>.lua</code> file onto the left editor</span>
   </footer>
 
   <script src="wasm_exec.js"></script>
