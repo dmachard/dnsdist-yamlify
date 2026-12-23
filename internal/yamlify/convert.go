@@ -144,12 +144,14 @@ func ConvertString(src, name string, schema *Schema) (*Result, error) {
 		dbrgs: map[string]map[string]any{}, smns: map[string]*smnState{}, dnsSets: map[string]*smnState{}, bpfs: map[string]map[string]any{},
 		pools: map[string]map[string]any{}, keys: map[string]bool{},
 		lines: strings.Split(src, "\n"), funcs: map[string]string{}, usedFuncs: map[string]bool{},
+		varSnippets: map[string][]string{},
 		secComments: map[string]string{}, itemComments: map[string]map[int]string{},
 	}
 	rep := &Report{File: name, Version: schema.Version, Total: len(stmts)}
 
 	for _, stmt := range stmts {
 		c.curComment = leadingComment(c.lines, stmt.Line())
+		c.curStmtSrc = extractStmtSource(c.lines, stmt)
 		beforeKeys := mapKeys(c.doc)
 		beforeLens := listLens(c.doc)
 		rep.Statements = append(rep.Statements, c.handleStmt(stmt))
@@ -488,6 +490,9 @@ type converter struct {
 	funcs        map[string]string
 	funcOrder    []string
 	usedFuncs    map[string]bool
+	varOrder     []string
+	varSnippets  map[string][]string
+	curStmtSrc   string
 	curComment   string
 	secComments  map[string]string
 	itemComments map[string]map[int]string
@@ -549,13 +554,51 @@ func (c *converter) funcDeps(fnName string) []string {
 	return order
 }
 
+func (c *converter) recordVarSnippet(name string) {
+	if name == "" || c.curStmtSrc == "" {
+		return
+	}
+	if _, exists := c.varSnippets[name]; !exists {
+		c.varOrder = append(c.varOrder, name)
+	}
+	c.varSnippets[name] = append(c.varSnippets[name], c.curStmtSrc)
+}
+
 func (c *converter) buildFuncCode(fnName string) (string, bool) {
 	mainCode, ok := c.funcs[fnName]
 	if !ok {
 		return "", false
 	}
+	deps := c.funcDeps(fnName)
+	needed := map[string]bool{}
+	for _, dep := range deps {
+		collectLuaIdents(c.funcs[dep], needed)
+	}
+	collectLuaIdents(mainCode, needed)
+
+	includeVar := map[string]bool{}
+	for i := len(c.varOrder) - 1; i >= 0; i-- {
+		v := c.varOrder[i]
+		if !needed[v] || c.funcs[v] != "" {
+			continue
+		}
+		includeVar[v] = true
+		for _, snip := range c.varSnippets[v] {
+			collectLuaIdents(snip, needed)
+		}
+	}
+
 	var b strings.Builder
-	for _, dep := range c.funcDeps(fnName) {
+	for _, v := range c.varOrder {
+		if !includeVar[v] {
+			continue
+		}
+		for _, snip := range c.varSnippets[v] {
+			b.WriteString(snip)
+			b.WriteByte('\n')
+		}
+	}
+	for _, dep := range deps {
 		b.WriteString(c.funcs[dep])
 	}
 	b.WriteString(mainCode)
@@ -615,11 +658,13 @@ func (c *converter) handleAssign(line int, kind string, lhs, rhs []ast.Expr) Sta
 	}
 	if v, ok := evalLiteral(rhs[0], c.env); ok {
 		c.env[name] = v
+		c.recordVarSnippet(name)
 		return StatementResult{line, kind, name, LevelSupported, ""}
 	}
 	if _, isTbl := rhs[0].(*ast.TableExpr); isTbl {
 		if svcs, ok := c.evalSVCList(rhs[0]); ok {
 			c.env[name] = svcs
+			c.recordVarSnippet(name)
 			return StatementResult{line, kind, name, LevelSupported, ""}
 		}
 	}
@@ -753,6 +798,7 @@ func (c *converter) handleAssign(line int, kind string, lhs, rhs []ast.Expr) Sta
 		return StatementResult{line, kind, fn, LevelUnsupported, fmt.Sprintf("Unsupported assignment from %s()", fn)}
 	}
 	c.objects[name] = fn
+	c.recordVarSnippet(name)
 	return StatementResult{line, kind, fn, LevelSupported, ""}
 }
 
@@ -767,21 +813,27 @@ func (c *converter) handleCall(line int, call *ast.FuncCallExpr) StatementResult
 			for _, m := range c.evalSlice(call.Args[0]) {
 				appendList(c.nmgs[recv], "netmasks", m)
 			}
+			c.recordVarSnippet(recv)
 			return StatementResult{line, "FuncCall", recv + ":" + fn, LevelSupported, ""}
 		}
 		if c.objects[recv] == "dynBlockRulesGroup" {
 			if lvl, reason := c.convertDBRGMethod(recv, fn, call); lvl != LevelUnsupported {
+				if lvl == LevelSupported {
+					c.recordVarSnippet(recv)
+				}
 				return StatementResult{line, "FuncCall", recv + ":" + fn, lvl, reason}
 			}
 		}
 		if (c.objects[recv] == "newSuffixMatchNode" || c.objects[recv] == "makeSuffixMatchNode") && fn == "add" && len(call.Args) >= 1 {
 			if c.addNameSet(c.smns[recv], call.Args[0]) {
+				c.recordVarSnippet(recv)
 				return StatementResult{line, "FuncCall", recv + ":" + fn, LevelSupported, ""}
 			}
 			return StatementResult{line, "FuncCall", recv + ":" + fn, LevelPartial, recv + ":add() has dynamic argument"}
 		}
 		if c.objects[recv] == "newDNSNameSet" && fn == "add" && len(call.Args) >= 1 {
 			if c.addNameSet(c.dnsSets[recv], call.Args[0]) {
+				c.recordVarSnippet(recv)
 				return StatementResult{line, "FuncCall", recv + ":" + fn, LevelSupported, ""}
 			}
 			return StatementResult{line, "FuncCall", recv + ":" + fn, LevelPartial, recv + ":add() has dynamic argument"}

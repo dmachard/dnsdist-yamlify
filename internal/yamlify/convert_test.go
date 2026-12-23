@@ -517,6 +517,50 @@ addAction(AllRule(), LuaAction(onQuery))
 	}
 }
 
+func TestFunctionCodeEmbedsReferencedVarsAndObjects(t *testing.T) {
+	schema, err := LoadSchema()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	src := `
+local blocking_duration = 60
+local unused_var = 999
+local blackholeDomains = newSuffixMatchNode()
+blackholeDomains:add("ads.example.com.")
+
+function onQuery(dq)
+  if blackholeDomains:check(dq.qname) then
+    infolog("duration=" .. blocking_duration)
+    return DNSAction.Drop
+  end
+  return DNSAction.None
+end
+
+addAction(AllRule(), LuaAction(onQuery))
+`
+	res, err := ConvertString(src, "fn_vars.lua", schema)
+	if err != nil {
+		t.Fatalf("ConvertString: %v", err)
+	}
+	if res.Report.Status != StatusPass || res.Report.CompatibilityPct != 100 {
+		t.Fatalf("expected PASS 100%%, got %+v\n%s", res.Report, res.Report.FormatText())
+	}
+	for _, want := range []string{
+		"local blocking_duration = 60",
+		"local blackholeDomains = newSuffixMatchNode()",
+		`blackholeDomains:add("ads.example.com.")`,
+		"return onQuery",
+	} {
+		if !strings.Contains(res.YAML, want) {
+			t.Fatalf("missing %q in YAML:\n%s", want, res.YAML)
+		}
+	}
+	if strings.Contains(res.YAML, "unused_var") {
+		t.Fatalf("unused_var should not be embedded in YAML:\n%s", res.YAML)
+	}
+}
+
 func ValidateWithDnsdist(t *testing.T, yamlContent string) (bool, string) {
 	t.Helper()
 	return ValidateWithDnsdistPair(t, yamlContent, "")
