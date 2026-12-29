@@ -596,6 +596,22 @@ addAction(AllRule(), PoolAction(pool_resolv))
 	}
 }
 
+func TestAddACLPreservesDefaultACL(t *testing.T) {
+	schema, err := LoadSchema()
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := ConvertString(`addACL('::/0')`, "acl.lua", schema)
+	if err != nil {
+		t.Fatalf("ConvertString: %v", err)
+	}
+	for _, want := range []string{"127.0.0.0/8", "10.0.0.0/8", "192.168.0.0/16", "::1/128", "::/0"} {
+		if !strings.Contains(res.YAML, want) {
+			t.Fatalf("missing %q in YAML:\n%s", want, res.YAML)
+		}
+	}
+}
+
 func ValidateWithDnsdist(t *testing.T, yamlContent string) (bool, string) {
 	t.Helper()
 	return ValidateWithDnsdistPair(t, yamlContent, "")

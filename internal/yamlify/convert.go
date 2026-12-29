@@ -900,6 +900,13 @@ func (c *converter) handleCall(line int, call *ast.FuncCallExpr) StatementResult
 			if !ok {
 				return StatementResult{line, "FuncCall", fn, LevelPartial, "addACL() has non-literal argument"}
 			}
+			if _, exists := c.doc["acl"]; !exists {
+				// dnsdist addACL() appends to the built-in default ACL, whereas YAML acl replaces it.
+				c.doc["acl"] = []any{
+					"127.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "169.254.0.0/16",
+					"192.168.0.0/16", "172.16.0.0/12", "::1/128", "fc00::/7", "fe80::/10",
+				}
+			}
 			for _, item := range toSlice(v) {
 				appendList(c.doc, "acl", item)
 			}
