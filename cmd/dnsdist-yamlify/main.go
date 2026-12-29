@@ -17,7 +17,7 @@ func main() {
 // run dispatches CLI subcommands and returns the process exit code.
 func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) < 1 {
-		fmt.Fprintln(stderr, "usage: dnsdist-yamlify <convert|check> [args]")
+		fmt.Fprintln(stderr, "usage: dnsdist-yamlify <convert|check|verify> [args]")
 		return 2
 	}
 	switch args[0] {
@@ -25,8 +25,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return runConvert(args[1:], stdout, stderr)
 	case "check":
 		return runCheck(args[1:], stdout, stderr)
+	case "verify":
+		return runVerify(args[1:], stdout, stderr)
 	default:
-		fmt.Fprintf(stderr, "unknown command: %s\nusage: dnsdist-yamlify <convert|check> [args]\n", args[0])
+		fmt.Fprintf(stderr, "unknown command: %s\nusage: dnsdist-yamlify <convert|check|verify> [args]\n", args[0])
 		return 2
 	}
 }
@@ -132,6 +134,42 @@ func runCheck(args []string, stdout, stderr io.Writer) int {
 			}
 			fmt.Fprintf(stdout, "  line %3d | %-11s | %-11s | %s%s\n", st.Line, st.Level, st.Kind, st.Name, reason)
 		}
+	}
+	return 0
+}
+
+// runVerify compares live dnsdist runtime state between the original Lua config and converted YAML.
+func runVerify(args []string, stdout, stderr io.Writer) int {
+	var inPath, dnsdistBin string
+	for i := 0; i < len(args); i++ {
+		if args[i] == "--dnsdist-bin" {
+			if i+1 >= len(args) {
+				fmt.Fprintln(stderr, "error: --dnsdist-bin requires a path")
+				return 2
+			}
+			dnsdistBin = args[i+1]
+			i++
+		} else if !strings.HasPrefix(args[i], "-") {
+			inPath = args[i]
+		}
+	}
+	if inPath == "" {
+		fmt.Fprintln(stderr, "usage: dnsdist-yamlify verify <config.lua|url> [--dnsdist-bin /path/to/dnsdist]")
+		return 2
+	}
+	schema, err := yamlify.LoadSchema()
+	if err != nil {
+		fmt.Fprintf(stderr, "error: %v\n", err)
+		return 1
+	}
+	res, err := yamlify.VerifyFile(inPath, dnsdistBin, schema)
+	if err != nil {
+		fmt.Fprintf(stderr, "error: %v\n", err)
+		return 1
+	}
+	fmt.Fprint(stdout, res.FormatText())
+	if !res.Match {
+		return 1
 	}
 	return 0
 }

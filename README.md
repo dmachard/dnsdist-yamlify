@@ -18,6 +18,27 @@ Go CLI to convert **PowerDNS dnsdist** Lua configurations to the native **YAML 2
 
 # Convert Lua to YAML (automatically writes companion .lua alongside .yml if needed)
 ./dnsdist-yamlify convert config.lua -o dnsdist.yml
+
+# Verify conversion against a local dnsdist binary (compares servers, rules, and ACLs)
+./dnsdist-yamlify verify config.lua
+
+# Specify a custom dnsdist binary path if not in $PATH
+./dnsdist-yamlify verify config.lua --dnsdist-bin /usr/sbin/dnsdist
+```
+
+## Docker Usage
+
+Run all commands without installing Go or `dnsdist` locally (the image bundles `dnsdist 2.1.0`):
+
+```bash
+# Check YAML compatibility
+docker compose run --rm dev dnsdist-yamlify check config.lua
+
+# Convert Lua to YAML
+docker compose run --rm dev dnsdist-yamlify convert config.lua -o dnsdist.yml
+
+# Verify conversion against bundled dnsdist 2.1.0
+docker compose run --rm dev dnsdist-yamlify verify config.lua
 ```
 
 ## Development (Makefile & Docker)

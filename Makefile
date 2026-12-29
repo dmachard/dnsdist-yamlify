@@ -12,7 +12,7 @@ serve: wasm
 	python3 -m http.server 8080 -d web
 
 build-docker: image
-	docker compose run --rm dev sh -c "CGO_ENABLED=0 go build -o $(BINARY) ./cmd/$(BINARY)"
+	docker compose run --rm dev sh -c "CGO_ENABLED=0 go build -buildvcs=false -o $(BINARY) ./cmd/$(BINARY)"
 
 image:
 	docker compose build
