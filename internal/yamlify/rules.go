@@ -153,6 +153,16 @@ func (c *converter) convertSelector(expr ast.Expr) (map[string]any, Level, strin
 			}
 		}
 		fn = "QNameSuffixRule"
+	case "NetmaskGroupRule":
+		if len(call.Args) >= 1 {
+			if v, ok := evalLiteral(call.Args[0], c.env); ok {
+				if vals := toSlice(v); len(vals) > 0 {
+					out := map[string]any{"type": "NetmaskGroup", "netmasks": vals}
+					c.setPosArgs(call.Args[1:], out, "src", "quiet")
+					return out, LevelSupported, ""
+				}
+			}
+		}
 	}
 	def, ok := c.schema.SelectorsByLua[fn]
 	if !ok {
@@ -193,7 +203,10 @@ func (c *converter) convertAction(expr ast.Expr, isResp bool) (map[string]any, L
 		if _, embedded := out["function_code"]; embedded {
 			return out, LevelSupported, ""
 		}
-		return out, LevelPartial, fmt.Sprintf("Lua callback action %s()", fn)
+		if _, hasFile := out["function_file"]; hasFile {
+			return out, LevelPartial, fmt.Sprintf("Lua callback action %s()", fn)
+		}
+		return nil, LevelPartial, fmt.Sprintf("Lua callback action %s()", fn)
 	}
 	if (strings.HasPrefix(fn, "DnstapLog") && len(call.Args) >= 3 && !isNilExpr(call.Args[2])) ||
 		(strings.HasPrefix(fn, "RemoteLog") && len(call.Args) >= 2 && !isNilExpr(call.Args[1])) {

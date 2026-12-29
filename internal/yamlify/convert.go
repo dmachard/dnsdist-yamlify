@@ -163,7 +163,20 @@ func ConvertString(src, name string, schema *Schema) (*Result, error) {
 		c.curStmtSrc = extractStmtSource(c.lines, stmt)
 		beforeKeys := mapKeys(c.doc)
 		beforeLens := listLens(c.doc)
-		rep.Statements = append(rep.Statements, c.handleStmt(stmt))
+		res := c.handleStmt(stmt)
+		if res.Level != LevelSupported && c.curStmtSrc != "" {
+			refs := map[string]bool{}
+			collectLuaIdents(c.curStmtSrc, refs)
+			for id := range refs {
+				if smn, ok := c.smns[id]; ok {
+					smn.static = false
+				}
+				if ds, ok := c.dnsSets[id]; ok {
+					ds.static = false
+				}
+			}
+		}
+		rep.Statements = append(rep.Statements, res)
 		c.recordComment(beforeKeys, beforeLens)
 	}
 
@@ -597,6 +610,11 @@ func (c *converter) buildFuncCode(fnName string) (string, bool) {
 		collectLuaIdents(c.funcs[dep], needed)
 	}
 	collectLuaIdents(mainCode, needed)
+	for id := range needed {
+		if c.objects[id] == "TimedIPSetRule" {
+			return "", false
+		}
+	}
 
 	includeVar := map[string]bool{}
 	for i := len(c.varOrder) - 1; i >= 0; i-- {
@@ -822,7 +840,7 @@ func (c *converter) handleAssign(line int, kind string, lhs, rhs []ast.Expr) Sta
 	}
 	c.objects[name] = fn
 	c.recordVarSnippet(name)
-	return StatementResult{line, kind, fn, LevelSupported, ""}
+	return StatementResult{line, kind, name, LevelSupported, ""}
 }
 
 // handleCall translates standalone dnsdist Lua function and method calls into YAML sections.
