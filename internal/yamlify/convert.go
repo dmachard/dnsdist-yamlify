@@ -872,6 +872,13 @@ func (c *converter) handleCall(line int, call *ast.FuncCallExpr) StatementResult
 			c.recordVarSnippet(recv)
 			return StatementResult{line, "FuncCall", recv + ":" + fn, LevelSupported, ""}
 		}
+		if c.objects[recv] == "newBPFFilter" && fn == "attachToAllBinds" {
+			if bpfCfg, ok := c.bpfs[recv]; ok {
+				c.doc["ebpf"] = bpfCfg
+				c.recordVarSnippet(recv)
+				return StatementResult{line, "FuncCall", recv + ":" + fn, LevelSupported, ""}
+			}
+		}
 		if c.objects[recv] == "dynBlockRulesGroup" {
 			if lvl, reason := c.convertDBRGMethod(recv, fn, call); lvl != LevelUnsupported {
 				if lvl == LevelSupported {
@@ -1355,6 +1362,7 @@ var dbrRuleSpecs = map[string]dbrRuleSpec{
 	"setResponseByteRate":   {"response-byte-rate", []string{"rate", "seconds", "comment", "action_duration"}, 4, "warning_rate"},
 	"setRCodeRate":          {"rcode-rate", []string{"rcode", "rate", "seconds", "comment", "action_duration"}, 5, "warning_rate"},
 	"setQTypeRate":          {"qtype-rate", []string{"qtype", "rate", "seconds", "comment", "action_duration"}, 5, "warning_rate"},
+	"setQTypeRatio":         {"qtype-ratio", []string{"qtype", "ratio", "seconds", "comment", "action_duration", "minimum_number_of_responses"}, 6, "warning_ratio"},
 	"setRCodeRatio":         {"rcode-ratio", []string{"rcode", "ratio", "seconds", "comment", "action_duration", "minimum_number_of_responses"}, 6, "warning_ratio"},
 	"setAllowedRCodesRatio": {"allowed-rcodes-ratio", []string{"allowed_rcodes", "ratio", "seconds", "comment", "action_duration", "minimum_number_of_responses"}, 6, "warning_ratio"},
 	"setCacheMissRatio":     {"cache-miss-ratio", []string{"ratio", "seconds", "comment", "action_duration", "minimum_number_of_responses"}, 5, "warning_ratio"},

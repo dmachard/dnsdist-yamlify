@@ -80,6 +80,17 @@ docker compose run --rm dev dnsdist-yamlify convert config.lua -o dnsdist.yml
 docker compose run --rm dev dnsdist-yamlify verify config.lua
 ```
 
+## Lua-only in dnsdist 2.x
+
+These directives have no YAML equivalent in `dnsdist 2.x` and are automatically kept in the companion `.lua` file:
+- Custom metrics: `declareMetric`, `incMetric`, `decMetric`, `setMetric` (`metrics` only supports `carbon` in YAML)
+- File-based ACLs: `setACLFromFile`
+- DNSCrypt certificate generation: `generateDNSCryptCertificate`, `generateDNSCryptProviderKeys`
+- Dynamic BPF helpers: `newDynBPFFilter`, `registerDynBPFFilter`, `addBPFFilterDynBlocks`
+- Runtime hooks: `addMaintenanceCallback`, `addExitCallback`, `addServerStateChangeCallback`, `registerWebHandler`, `setTicketsKeyAddedHook`
+- Dynamic Lua constructs: `dofile`, `require`, `for`/`if` blocks, `io.popen`, `os.time`, and callbacks referencing `TimedIPSetRule`
+
+
 ## Development (Makefile & Docker)
 
 All tests and corpus validation run inside Docker (`powerdns/dnsdist-21:2.1.0` + Go):
