@@ -72,7 +72,7 @@ func runConvert(args []string, stdout, stderr io.Writer) int {
 	if len(warnings) > 0 {
 		fmt.Fprintf(stderr, "warning: status=%s (%d%% YAML compatible)\n", res.Report.Status, res.Report.CompatibilityPct)
 		for _, iss := range warnings {
-			fmt.Fprintf(stderr, "  - [%s] %s (line %d)\n", iss.Level, iss.Reason, iss.Line)
+			fmt.Fprint(stderr, res.Report.FormatIssue(iss))
 		}
 	}
 	if outPath != "" {

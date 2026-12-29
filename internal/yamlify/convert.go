@@ -46,6 +46,15 @@ type Report struct {
 	CompatibilityPct                       int
 	Status                                 Status
 	Statements, Issues                     []StatementResult
+	snippets                               map[int]string
+}
+
+// FormatIssue formats a single issue line, appending its Lua snippet when available.
+func (r *Report) FormatIssue(iss StatementResult) string {
+	if s := r.snippets[iss.Line]; s != "" {
+		return fmt.Sprintf("  - [%s] %s (line %d): %s\n", iss.Level, iss.Reason, iss.Line, s)
+	}
+	return fmt.Sprintf("  - [%s] %s (line %d)\n", iss.Level, iss.Reason, iss.Line)
 }
 
 // FormatText renders the compatibility report as human-readable text.
@@ -58,7 +67,7 @@ func (r *Report) FormatText() string {
 	if len(r.Issues) > 0 {
 		fmt.Fprintln(&b, "\nUnsupported / partial features:")
 		for _, iss := range r.Issues {
-			fmt.Fprintf(&b, "  - [%s] %s (line %d)\n", iss.Level, iss.Reason, iss.Line)
+			b.WriteString(r.FormatIssue(iss))
 		}
 	}
 	return b.String()
@@ -147,7 +156,7 @@ func ConvertString(src, name string, schema *Schema) (*Result, error) {
 		varSnippets: map[string][]string{},
 		secComments: map[string]string{}, itemComments: map[string]map[int]string{},
 	}
-	rep := &Report{File: name, Version: schema.Version, Total: len(stmts)}
+	rep := &Report{File: name, Version: schema.Version, Total: len(stmts), snippets: map[int]string{}}
 
 	for _, stmt := range stmts {
 		c.curComment = leadingComment(c.lines, stmt.Line())
@@ -171,9 +180,11 @@ func ConvertString(src, name string, schema *Schema) (*Result, error) {
 		case LevelSupported:
 			rep.Supported++
 		case LevelPartial:
+			rep.snippets[st.Line] = lineSnippet(c.lines, st.Line, 60)
 			rep.Partial++
 			rep.Issues = append(rep.Issues, *st)
 		case LevelUnsupported:
+			rep.snippets[st.Line] = lineSnippet(c.lines, st.Line, 60)
 			rep.Unsupported++
 			rep.Issues = append(rep.Issues, *st)
 		}
@@ -272,6 +283,17 @@ func spaceTopLevelSections(s string) string {
 		out = append(out, l)
 	}
 	return strings.Join(out, "\n")
+}
+
+func lineSnippet(lines []string, line, maxLen int) string {
+	if line < 1 || line > len(lines) {
+		return ""
+	}
+	s := strings.TrimSpace(lines[line-1])
+	if len(s) > maxLen {
+		return s[:maxLen] + "..."
+	}
+	return s
 }
 
 // extractStmtSource slices the original Lua source lines (plus leading comments) for a statement.
