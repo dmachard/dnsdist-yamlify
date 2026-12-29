@@ -267,6 +267,11 @@ func (c *converter) applyRuleDef(def RuleDef, call *ast.FuncCallExpr) (map[strin
 				}
 			}
 		}
+		if def.YAMLType == "QType" && i == 0 {
+			if n, isInt := val.(int); isInt {
+				val = fmt.Sprintf("TYPE%d", n)
+			}
+		}
 		out[p.Name] = coerce(p, val)
 	}
 	// dnsdist YAML requires an explicit value field for SetTag actions.

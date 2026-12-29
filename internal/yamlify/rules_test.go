@@ -99,3 +99,20 @@ addAction(SuffixMatchNodeRule(blackholeDomains, true), SpoofAction({"127.0.0.1",
 		t.Fatalf("dnsdist rejected static SuffixMatchNode YAML: %s\n%s", msg, res.YAML)
 	}
 }
+
+func TestRulesNumericQTypeToTypeN(t *testing.T) {
+	schema, err := LoadSchema()
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := `addAction(OrRule({QTypeRule(10), QTypeRule(65399)}), DropAction())`
+	res, err := ConvertString(src, "qtype_num.lua", schema)
+	if err != nil {
+		t.Fatalf("ConvertString: %v", err)
+	}
+	for _, want := range []string{"qtype: TYPE10", "qtype: TYPE65399"} {
+		if !strings.Contains(res.YAML, want) {
+			t.Fatalf("missing %q in YAML:\n%s", want, res.YAML)
+		}
+	}
+}
