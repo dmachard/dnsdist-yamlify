@@ -243,7 +243,17 @@ func ConvertString(src, name string, schema *Schema) (*Result, error) {
 		if needsEnableLua {
 			lb.WriteString("enableLuaConfiguration()\n\n")
 		}
-		lb.WriteString(strings.Join(remBlocks, "\n\n"))
+		for i, blk := range remBlocks {
+			if i > 0 {
+				trimmed := strings.TrimSpace(blk)
+				if strings.HasPrefix(trimmed, "--") || strings.Contains(remBlocks[i-1], "\n") || strings.Contains(blk, "\n") {
+					lb.WriteString("\n\n")
+				} else {
+					lb.WriteByte('\n')
+				}
+			}
+			lb.WriteString(blk)
+		}
 		lb.WriteString("\n")
 		remainingLua = lb.String()
 	}
