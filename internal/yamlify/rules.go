@@ -319,17 +319,33 @@ func (c *converter) convertLookupKey(expr ast.Expr) string {
 	}
 	fn, _, _ := callInfo(call)
 	lk := ensureMap(ensureMap(c.doc, "key_value_stores"), "lookup_keys")
-	for luaFn, spec := range map[string][2]string{
-		"KeyValueLookupKeyQName":    {"qname-key", "qname_keys"},
-		"KeyValueLookupKeySourceIP": {"source-ip-key", "source_ip_keys"},
-	} {
-		if fn == luaFn {
-			if !c.keys[spec[0]] {
-				c.keys[spec[0]] = true
-				appendList(lk, spec[1], map[string]any{"name": spec[0]})
+	if fn == "KeyValueLookupKeyQName" {
+		keyName := "qname-key"
+		entry := map[string]any{"name": keyName}
+		if len(call.Args) >= 1 {
+			if v, ok := evalLiteral(call.Args[0], c.env); ok {
+				if wf, ok := v.(bool); ok {
+					if !wf {
+						keyName = "qname-text-key"
+						entry["name"] = keyName
+					}
+					entry["wire_format"] = wf
+				}
 			}
-			return spec[0]
 		}
+		if !c.keys[keyName] {
+			c.keys[keyName] = true
+			appendList(lk, "qname_keys", entry)
+		}
+		return keyName
+	}
+	if fn == "KeyValueLookupKeySourceIP" {
+		keyName := "source-ip-key"
+		if !c.keys[keyName] {
+			c.keys[keyName] = true
+			appendList(lk, "source_ip_keys", map[string]any{"name": keyName})
+		}
+		return keyName
 	}
 	return fn
 }
