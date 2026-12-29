@@ -11,7 +11,7 @@ Go CLI to convert **PowerDNS dnsdist** Lua configurations to the native **YAML 2
 - **Native hybrid mode**: when a config contains custom Lua helpers or runtime scripts, `dnsdist-yamlify` automatically generates both `dnsdist.yml` and the companion `dnsdist.lua` file auto-loaded by `dnsdist 2.x`.
 
 > [!WARNING]
-> In hybrid mode, `dnsdist 2.x` auto-loads the companion `.lua` file **before** `.yml`, so any `addAction(...)` / `addResponseAction(...)` rule kept in `.lua` runs before the rules in `.yml`. Always run `dnsdist-yamlify verify` to check rule ordering.
+> In hybrid mode, `dnsdist 2.x` auto-loads the companion `.lua` file **before** `.yml`, so any `addAction(...)` / `addResponseAction(...)` rule kept in `.lua` runs before the rules in `.yml`. Always run `dnsdist-yamlify verify` before deploying a converted config — if it reports `PASS`, the YAML + `.lua` pair loads the exact same state in `dnsdist`.
 
 ## CLI Usage
 
