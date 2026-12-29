@@ -69,6 +69,12 @@ func (c *converter) convertSelector(expr ast.Expr) (map[string]any, Level, strin
 	switch fn {
 	case "LuaRule", "LuaFFIRule":
 		out, _ := c.applyRuleDef(c.schema.SelectorsByLua[fn], call)
+		_, hasName := out["function_name"]
+		_, hasCode := out["function_code"]
+		_, hasFile := out["function_file"]
+		if !hasName && !hasCode && !hasFile {
+			return nil, LevelPartial, fmt.Sprintf("Lua callback selector %s()", fn)
+		}
 		return out, LevelPartial, fmt.Sprintf("Lua callback selector %s()", fn)
 	case "AndRule", "OrRule":
 		if len(call.Args) != 1 {

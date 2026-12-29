@@ -49,18 +49,19 @@ type RuntimeSnapshot struct {
 
 // VerifyResult summarizes the runtime equivalence comparison between Lua and YAML configs.
 type VerifyResult struct {
-	Match  bool
-	Diffs  []string
-	Report *Report
+	Match   bool
+	Diffs   []string
+	Report  *Report
+	Summary string
 }
 
 // FormatText renders the verification result for CLI output.
 func (v *VerifyResult) FormatText() string {
 	if v.Match {
-		return fmt.Sprintf("PASS: converted YAML matches original Lua runtime state (compatibility: %d%%)\n", v.Report.CompatibilityPct)
+		return fmt.Sprintf("PASS: converted YAML matches original Lua runtime state (compatibility: %d%%, %s)\n", v.Report.CompatibilityPct, v.Summary)
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "DIFF: %d mismatch(es) between original Lua and converted YAML (compatibility: %d%%)\n", len(v.Diffs), v.Report.CompatibilityPct)
+	fmt.Fprintf(&b, "DIFF: %d mismatch(es) between original Lua and converted YAML (compatibility: %d%%, %s)\n", len(v.Diffs), v.Report.CompatibilityPct, v.Summary)
 	for _, d := range v.Diffs {
 		fmt.Fprintf(&b, "  - %s\n", d)
 	}
@@ -239,7 +240,8 @@ func VerifyFile(inPath, dnsdistBin string, schema *Schema) (*VerifyResult, error
 	}
 
 	diffs := CompareSnapshots(want, got)
-	return &VerifyResult{Match: len(diffs) == 0, Diffs: diffs, Report: res.Report}, nil
+	summary := fmt.Sprintf("servers=%d rules=%d resp=%d acl=%d", len(want.Servers), len(want.Rules), len(want.ResponseRules), len(want.ACL))
+	return &VerifyResult{Match: len(diffs) == 0, Diffs: diffs, Report: res.Report, Summary: summary}, nil
 }
 
 func runAndSnapshot(dnsdistBin, cfgPath, addr, apiKey string) (*RuntimeSnapshot, error) {
