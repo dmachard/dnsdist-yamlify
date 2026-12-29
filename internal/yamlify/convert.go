@@ -209,13 +209,18 @@ func ConvertString(src, name string, schema *Schema) (*Result, error) {
 		}
 	}
 
-	// Retain variable assignments (and their transitive deps) referenced by remaining Lua.
+	// Retain variable assignments and mutating method calls (and their transitive deps) referenced by remaining Lua.
 	for i := len(stmts) - 1; i >= 0; i-- {
 		if keep[i] {
 			continue
 		}
 		st := &rep.Statements[i]
-		if (st.Kind == "LocalAssign" || st.Kind == "Assign") && st.Name != "" && needed[st.Name] {
+		recv := ""
+		if idx := strings.IndexByte(st.Name, ':'); idx > 0 {
+			recv = st.Name[:idx]
+		}
+		if ((st.Kind == "LocalAssign" || st.Kind == "Assign") && st.Name != "" && needed[st.Name]) ||
+			(st.Kind == "FuncCall" && recv != "" && needed[recv]) {
 			keep[i] = true
 			if blk := extractStmtSource(c.lines, stmts[i]); blk != "" {
 				collectLuaIdents(blk, needed)

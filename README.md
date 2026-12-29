@@ -10,6 +10,9 @@ Go CLI to convert **PowerDNS dnsdist** Lua configurations to the native **YAML 2
 - **No LLM required**: Lua AST parser (`gopher-lua/parse`, no regex) backed by metadata extracted directly from PowerDNS's official YAML definitions (`dnsdist-*-definitions.yml`).
 - **Native hybrid mode**: when a config contains custom Lua helpers or runtime scripts, `dnsdist-yamlify` automatically generates both `dnsdist.yml` and the companion `dnsdist.lua` file auto-loaded by `dnsdist 2.x`.
 
+> [!WARNING]
+> In hybrid mode, `dnsdist 2.x` auto-loads the companion `.lua` file **before** `.yml`, so any `addAction(...)` / `addResponseAction(...)` rule kept in `.lua` runs before the rules in `.yml`. Always run `dnsdist-yamlify verify` to check rule ordering.
+
 ## CLI Usage
 
 ```bash
