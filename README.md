@@ -26,6 +26,42 @@ Go CLI to convert **PowerDNS dnsdist** Lua configurations to the native **YAML 2
 ./dnsdist-yamlify verify config.lua --dnsdist-bin /usr/sbin/dnsdist
 ```
 
+Example output (`check`):
+
+```text
+dnsdist-yamlify compatibility report
+
+File: routing_decode_ecs.lua
+dnsdist version: 2.x
+
+Statements analyzed:        9
+Supported:                  7
+Partially supported:        1
+Unsupported:                1
+
+Compatibility:            77%
+Status: PARTIAL
+
+Unsupported / partial features:
+  - [UNSUPPORTED] Dynamic execution (line 11): dofile("/etc/dnsdist/lib/decode_ecs.lua")
+  - [PARTIAL] Lua callback selector LuaRule() (line 16): addAction(LuaRule(ECSOptionRule(listNmg)), PoolAction("quadd...
+```
+
+Example output (`verify`):
+
+```text
+PASS: converted YAML matches original Lua runtime state (compatibility: 77%)
+  - acl:            1 checked
+      [0] 0.0.0.0/0
+  - servers:        2 checked
+      [0] 1.1.1.1:53 (pools: default, weight: 1, order: 1)
+      [1] 9.9.9.9:53 (pools: quaddns, weight: 1, order: 1)
+  - rules:          2 checked
+      [0] "ecs rule" Lua script -> to pool quaddns
+      [1] "default rule" All -> to pool default
+  - response-rules: 0 checked
+```
+
 ## Docker Usage
 
 Run all commands without installing Go or `dnsdist` locally (the image bundles `dnsdist 2.1.0`):

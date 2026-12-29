@@ -49,21 +49,57 @@ type RuntimeSnapshot struct {
 
 // VerifyResult summarizes the runtime equivalence comparison between Lua and YAML configs.
 type VerifyResult struct {
-	Match   bool
-	Diffs   []string
-	Report  *Report
-	Summary string
+	Match    bool
+	Diffs    []string
+	Report   *Report
+	Snapshot *RuntimeSnapshot
 }
 
 // FormatText renders the verification result for CLI output.
 func (v *VerifyResult) FormatText() string {
-	if v.Match {
-		return fmt.Sprintf("PASS: converted YAML matches original Lua runtime state (compatibility: %d%%, %s)\n", v.Report.CompatibilityPct, v.Summary)
-	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "DIFF: %d mismatch(es) between original Lua and converted YAML (compatibility: %d%%, %s)\n", len(v.Diffs), v.Report.CompatibilityPct, v.Summary)
-	for _, d := range v.Diffs {
-		fmt.Fprintf(&b, "  - %s\n", d)
+	if v.Match {
+		fmt.Fprintf(&b, "PASS: converted YAML matches original Lua runtime state (compatibility: %d%%)\n", v.Report.CompatibilityPct)
+	} else {
+		fmt.Fprintf(&b, "DIFF: %d mismatch(es) between original Lua and converted YAML (compatibility: %d%%)\n", len(v.Diffs), v.Report.CompatibilityPct)
+	}
+	if s := v.Snapshot; s != nil {
+		fmt.Fprintf(&b, "  - acl:            %d checked\n", len(s.ACL))
+		for i, a := range s.ACL {
+			fmt.Fprintf(&b, "      [%d] %s\n", i, a)
+		}
+		fmt.Fprintf(&b, "  - servers:        %d checked\n", len(s.Servers))
+		for i, srv := range s.Servers {
+			pools := strings.Join(srv.Pools, ",")
+			if pools == "" {
+				pools = "-"
+			}
+			fmt.Fprintf(&b, "      [%d] %s (pools: %s, weight: %d, order: %d)\n", i, srv.Address, pools, srv.Weight, srv.Order)
+		}
+		writeRules := func(label string, rules []RuleSnapshot, always bool) {
+			if !always && len(rules) == 0 {
+				return
+			}
+			fmt.Fprintf(&b, "  - %-15s %d checked\n", label+":", len(rules))
+			for i, r := range rules {
+				name := ""
+				if r.Name != "" {
+					name = fmt.Sprintf("%q ", r.Name)
+				}
+				fmt.Fprintf(&b, "      [%d] %s%s -> %s\n", i, name, r.Rule, r.Action)
+			}
+		}
+		writeRules("rules", s.Rules, true)
+		writeRules("response-rules", s.ResponseRules, true)
+		writeRules("cache-hit", s.CacheHitResponseRules, false)
+		writeRules("cache-inserted", s.CacheInsertedResponseRules, false)
+		writeRules("self-answered", s.SelfAnsweredResponseRules, false)
+	}
+	if len(v.Diffs) > 0 {
+		fmt.Fprintln(&b, "\nMismatches:")
+		for _, d := range v.Diffs {
+			fmt.Fprintf(&b, "  - %s\n", d)
+		}
 	}
 	return b.String()
 }
@@ -240,8 +276,7 @@ func VerifyFile(inPath, dnsdistBin string, schema *Schema) (*VerifyResult, error
 	}
 
 	diffs := CompareSnapshots(want, got)
-	summary := fmt.Sprintf("servers=%d rules=%d resp=%d acl=%d", len(want.Servers), len(want.Rules), len(want.ResponseRules), len(want.ACL))
-	return &VerifyResult{Match: len(diffs) == 0, Diffs: diffs, Report: res.Report, Summary: summary}, nil
+	return &VerifyResult{Match: len(diffs) == 0, Diffs: diffs, Report: res.Report, Snapshot: want}, nil
 }
 
 func runAndSnapshot(dnsdistBin, cfgPath, addr, apiKey string) (*RuntimeSnapshot, error) {
