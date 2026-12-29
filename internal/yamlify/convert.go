@@ -1068,6 +1068,26 @@ func (c *converter) handleCall(line int, call *ast.FuncCallExpr) StatementResult
 		} else {
 			qc["filter_function_name"] = fnName
 		}
+	case "setAPIWritable":
+		c.setPosArgs(call.Args, ensureMap(c.doc, "webserver"), "api_read_write", "api_configuration_directory")
+	case "setOpenTelemetryInternalTrace":
+		if len(call.Args) < 2 {
+			return StatementResult{line, "FuncCall", fn, LevelPartial, "setOpenTelemetryInternalTrace() requires 2 arguments"}
+		}
+		kindVal, ok1 := evalLiteral(call.Args[0], c.env)
+		loggersVal, ok2 := evalLiteral(call.Args[1], c.env)
+		if !ok1 || !ok2 {
+			return StatementResult{line, "FuncCall", fn, LevelPartial, "setOpenTelemetryInternalTrace() has dynamic arguments"}
+		}
+		entry := map[string]any{"kind": fmt.Sprintf("%v", kindVal), "remote_loggers": toSlice(loggersVal)}
+		if len(call.Args) >= 3 {
+			if sr, ok := evalLiteral(call.Args[2], c.env); ok {
+				entry["sample_rate"] = sr
+			}
+		}
+		ot := ensureMap(ensureMap(c.doc, "logging"), "open_telemetry_tracing")
+		ot["enabled"] = true
+		appendList(ot, "internal_tracing", entry)
 	default:
 		if ms, ok := c.schema.SettingsByLua[fn]; ok && len(ms) > 0 {
 			if !c.convertSetting(ms, call) {
@@ -1135,6 +1155,30 @@ func (c *converter) convertBind(fn, proto string, hasTLS bool, call *ast.FuncCal
 	return true
 }
 
+var backendSubAliases = map[string]struct{ section, field string }{
+	"healthCheckMode":               {"health_checks", "mode"},
+	"checkName":                     {"health_checks", "qname"},
+	"checkClass":                    {"health_checks", "qclass"},
+	"checkType":                     {"health_checks", "qtype"},
+	"checkTimeout":                  {"health_checks", "timeout"},
+	"setCD":                         {"health_checks", "set_cd"},
+	"maxCheckFailures":              {"health_checks", "max_failures"},
+	"checkInterval":                 {"health_checks", "interval"},
+	"mustResolve":                   {"health_checks", "must_resolve"},
+	"useTCP":                        {"health_checks", "use_tcp"},
+	"autoUpgrade":                   {"auto_upgrade", "enabled"},
+	"autoUpgradeInterval":           {"auto_upgrade", "interval"},
+	"autoUpgradeKeep":               {"auto_upgrade", "keep"},
+	"autoUpgradePool":               {"auto_upgrade", "pool"},
+	"autoUpgradeDoHKey":             {"auto_upgrade", "doh_key"},
+	"autoUpgradeUseLazyHealthCheck": {"auto_upgrade", "use_lazy_health_check"},
+	"retries":                       {"tcp", "retries"},
+	"tcpConnectTimeout":             {"tcp", "connect_timeout"},
+	"tcpSendTimeout":                {"tcp", "send_timeout"},
+	"tcpRecvTimeout":                {"tcp", "receive_timeout"},
+	"tcpFastOpen":                   {"tcp", "fast_open"},
+}
+
 // convertBackend translates newServer() into a backends entry, verifying that address is present.
 func (c *converter) convertBackend(call *ast.FuncCallExpr) (Level, string) {
 	if len(call.Args) < 1 {
@@ -1166,12 +1210,20 @@ func (c *converter) convertBackend(call *ast.FuncCallExpr) (Level, string) {
 			case "subjectAddr":
 				ensureMap(e, "tls")["subject_address"] = fv
 			default:
-				if pd, ok := c.schema.MatchStructField("backend", k); ok {
+				if spec, ok := backendSubAliases[k]; ok {
+					ensureMap(e, spec.section)[spec.field] = fv
+				} else if pd, ok := c.schema.MatchStructField("backend", k); ok {
 					e[pd.Name] = coerce(pd, fv)
 				} else if pd, ok := c.schema.MatchStructField("outgoing_tls", k); ok {
 					ensureMap(e, "tls")[pd.Name] = coerce(pd, fv)
 				} else if pd, ok := c.schema.MatchStructField("outgoing_doh", k); ok {
 					ensureMap(e, "doh")[pd.Name] = coerce(pd, fv)
+				} else if pd, ok := c.schema.MatchStructField("outgoing_tcp", k); ok {
+					ensureMap(e, "tcp")[pd.Name] = coerce(pd, fv)
+				} else if pd, ok := c.schema.MatchStructField("health_check", k); ok {
+					ensureMap(e, "health_checks")[pd.Name] = coerce(pd, fv)
+				} else if pd, ok := c.schema.MatchStructField("outgoing_auto_upgrade", k); ok {
+					ensureMap(e, "auto_upgrade")[pd.Name] = coerce(pd, fv)
 				}
 			}
 		}

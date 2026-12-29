@@ -360,5 +360,36 @@ func (c *converter) convertLookupKey(expr ast.Expr) string {
 		}
 		return keyName
 	}
+	if fn == "KeyValueLookupKeySuffix" {
+		keyName := "suffix-key"
+		entry := map[string]any{"name": keyName}
+		if len(call.Args) >= 1 {
+			if v, ok := evalLiteral(call.Args[0], c.env); ok {
+				entry["minimum_labels"] = v
+			}
+		}
+		if len(call.Args) >= 2 {
+			if v, ok := evalLiteral(call.Args[1], c.env); ok {
+				entry["wire_format"] = v
+			}
+		}
+		if !c.keys[keyName] {
+			c.keys[keyName] = true
+			appendList(lk, "suffix_keys", entry)
+		}
+		return keyName
+	}
+	if fn == "KeyValueLookupKeyTag" && len(call.Args) >= 1 {
+		if v, ok := evalLiteral(call.Args[0], c.env); ok {
+			if tag, ok := v.(string); ok {
+				keyName := "tag-" + tag + "-key"
+				if !c.keys[keyName] {
+					c.keys[keyName] = true
+					appendList(lk, "tag_keys", map[string]any{"name": keyName, "tag": tag})
+				}
+				return keyName
+			}
+		}
+	}
 	return fn
 }

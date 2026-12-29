@@ -612,6 +612,45 @@ func TestAddACLPreservesDefaultACL(t *testing.T) {
 	}
 }
 
+func TestRemainingSchemaMappings(t *testing.T) {
+	schema, err := LoadSchema()
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := `
+setAPIWritable(true, "/etc/dnsdist/api")
+setOpenTelemetryInternalTrace("all", {"otlp1"}, 100)
+newServer({ address = "1.1.1.1:53", checkInterval = 5, maxCheckFailures = 3, autoUpgrade = true, tcpConnectTimeout = 2 })
+local kvs = newCDBKVStore("/etc/dnsdist/blocklist.cdb", 3600)
+addAction(KeyValueStoreLookupRule(kvs, KeyValueLookupKeySuffix(2, false)), DropAction())
+addAction(KeyValueStoreLookupRule(kvs, KeyValueLookupKeyTag("policy")), DropAction())
+`
+	res, err := ConvertString(src, "remaining.lua", schema)
+	if err != nil {
+		t.Fatalf("ConvertString: %v", err)
+	}
+	if res.Report.Status != StatusPass || res.Report.CompatibilityPct != 100 {
+		t.Fatalf("expected PASS 100%%, got %+v\n%s", res.Report, res.Report.FormatText())
+	}
+	for _, want := range []string{
+		"api_read_write: true",
+		"api_configuration_directory: /etc/dnsdist/api",
+		"internal_tracing:",
+		"health_checks:",
+		"max_failures: 3",
+		"auto_upgrade:",
+		"connect_timeout: 2",
+		"suffix_keys:",
+		"minimum_labels: 2",
+		"tag_keys:",
+		"tag: policy",
+	} {
+		if !strings.Contains(res.YAML, want) {
+			t.Fatalf("missing %q in YAML:\n%s", want, res.YAML)
+		}
+	}
+}
+
 func ValidateWithDnsdist(t *testing.T, yamlContent string) (bool, string) {
 	t.Helper()
 	return ValidateWithDnsdistPair(t, yamlContent, "")
