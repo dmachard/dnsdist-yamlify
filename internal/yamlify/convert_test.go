@@ -561,6 +561,41 @@ addAction(AllRule(), LuaAction(onQuery))
 	}
 }
 
+func TestBackendHostnameDynamicResolverStaysInRemainingLua(t *testing.T) {
+	schema, err := LoadSchema()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	src := `
+setLocal("0.0.0.0:53", {})
+pool_resolv = "resolvers"
+resolver = require 'dnsdist-resolver'
+resolver.servers['dns.google'] = {pool=pool_resolv}
+resolver.servers['one.one.one.one'] = {pool=pool_resolv}
+maintenance = resolver.maintenance
+addAction(AllRule(), PoolAction(pool_resolv))
+`
+	res, err := ConvertString(src, "backend_hostname.lua", schema)
+	if err != nil {
+		t.Fatalf("ConvertString: %v", err)
+	}
+	if res.Report.Status != StatusPartial {
+		t.Fatalf("expected PARTIAL, got %+v", res.Report)
+	}
+	for _, want := range []string{
+		`pool_resolv = "resolvers"`,
+		`resolver = require 'dnsdist-resolver'`,
+		`resolver.servers['dns.google'] = {pool=pool_resolv}`,
+		`resolver.servers['one.one.one.one'] = {pool=pool_resolv}`,
+		`maintenance = resolver.maintenance`,
+	} {
+		if !strings.Contains(res.RemainingLua, want) {
+			t.Fatalf("missing %q in RemainingLua:\n%s", want, res.RemainingLua)
+		}
+	}
+}
+
 func ValidateWithDnsdist(t *testing.T, yamlContent string) (bool, string) {
 	t.Helper()
 	return ValidateWithDnsdistPair(t, yamlContent, "")

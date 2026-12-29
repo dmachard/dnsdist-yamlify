@@ -652,10 +652,11 @@ func (c *converter) handleAssign(line int, kind string, lhs, rhs []ast.Expr) Sta
 	if len(lhs) != 1 || len(rhs) != 1 {
 		return StatementResult{line, kind, "", LevelUnsupported, "Multi-variable assignment not supported"}
 	}
-	name := exprName(lhs[0])
-	if name == "" {
-		return StatementResult{line, kind, "", LevelUnsupported, "Non-identifier assignment target"}
+	ident, isIdent := lhs[0].(*ast.IdentExpr)
+	if !isIdent {
+		return StatementResult{line, kind, exprName(lhs[0]), LevelUnsupported, "Table field assignment"}
 	}
+	name := ident.Value
 	if v, ok := evalLiteral(rhs[0], c.env); ok {
 		c.env[name] = v
 		c.recordVarSnippet(name)
